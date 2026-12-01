@@ -27,3 +27,7 @@ AWS Yala Glacier/
 # Deploy builds (web/data holds the deploy bundle: derived grids, rebuilt by scripts/build_space.py)
 dist/
 web/data/
+
+# Media capture (scripts/media/capture.mjs)
+node_modules/
+package-lock.json

@@ -1,36 +1,90 @@
+<div align="center">
+
 # HimSim
 
-An interactive glacier simulator for secondary and high-school students. Explore how Yala Glacier (Langtang,
-Nepal) changed since 1981 using real survey data and real weather, then run your own "what if" climate scenarios
-to 2100, with the science explained along the way.
+**What happens to a Himalayan glacier as the climate warms?**<br>
+An interactive glacier simulator for secondary and high-school students, built on real survey maps, real weather
+and physics that runs in your browser.
 
-**Status:** v0.2. 2D shallow-ice model + monthly degree-day mass balance, driven by the Kyanjin climate record
-(1960–2025) and checked against DEMs from 1981, 2007 and 2015. See [ROADMAP.md](ROADMAP.md).
+### [▶ Try it live: binamraaa.github.io/HimSim](https://binamraaa.github.io/HimSim/)
 
-## Quick start (Windows, Anaconda)
+[![Live site](https://img.shields.io/badge/live-binamraaa.github.io%2FHimSim-1F5FA8)](https://binamraaa.github.io/HimSim/)
+[![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-1E2A38)](LICENSE)
+![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-1F5FA8)
+![Runs in the browser](https://img.shields.io/badge/runs%20in-the%20browser%20(Pyodide)-E07A3F)
 
-```bash
-conda activate base                      # or: conda env create -f environment.yml
-pip install fastapi uvicorn               # for the student website (not in Anaconda base)
-python -m pytest                         # 58 tests incl. the Halfar benchmark and a check against field data
-python -m web                            # student website:  http://127.0.0.1:8600
-python -m streamlit run app/streamlit_app.py   # teacher lab with every model setting
+<img src="docs/images/demo.gif" alt="Choosing different climates in HimSim and watching Yala Glacier's ice volume to 2100 change" width="800">
+
+</div>
+
+## What it is
+
+Yala Glacier sits at 5,100–5,700 m in the Langtang valley, Nepal, and scientists have measured it for over 40
+years. HimSim lets a student:
+
+1. **Meet Yala.** Watch 44 years of the glacier in 3D, from the 1981 survey to today. In the model it has lost
+   **63 %** of its ice since 1981.
+2. **Change the climate.** Pick warming (−2 to +5 °C), more or less snow, and gradual or sudden change, then see
+   the ice to 2100 within about a second. With 2 °C of extra local warming by 2100, the glacier is gone by about
+   **2073**. Even if today's climate simply continues, only about **18 %** of today's ice is left in 2100.
+3. **Ask "can we trust it?"** The model is tuned with a *single number* and then graded against **11 field
+   measurements it never saw**: **7 match, 3 are close, 1 is off**. The site shows the misses and explains them.
+
+A guided tour, hover tips on every chart and 12 "Try this" missions turn it into a lesson rather than a dashboard.
+No sign-up, no server: the Python model runs inside the browser.
+
+| Watch 44 years go by | Can we trust it? |
+|---|---|
+| ![3D replay of Yala Glacier and its ice volume since 1981](docs/images/meet-history.png) | ![Scorecard: the model against 11 independent field measurements](docs/images/trust.png) |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Survey maps (DEMs)<br>1981 · 2007 · 2015"] --> C["Glacier model<br>ice flow + snow and melt"]
+    B["66 years of weather<br>reanalysis corrected to<br>3 Langtang weather stations"] --> C
+    C --> D["Tune ONE number:<br>1981→2015 thinning"]
+    D --> E["Replay 1981 → 2025"]
+    E --> F["Your climate<br>2026 → 2100"]
+    E --> G["Reality check:<br>11 field measurements"]
 ```
 
-The DEMs are not in git (≈1.7 GB). Put them in `DEM_and_ortho/DEM_and_ortho/` or point `HIMSIM_DATA` at their folder.
+- **Ice flow:** a 2D *Shallow Ice Approximation* on a 50 m grid. Ice deforms under its own weight, like very thick
+  honey, using mass-conserving fluxes on cell faces with an adaptive time step. A test checks it against the
+  Halfar analytic ice dome.
+- **Snow and melt:** a monthly *degree-day* mass balance with separate melt rates for snow and ice and a snowpack
+  that carries over from month to month. Melt factors come from Shea et al. (2015). An optional sunshine-based
+  melt rule uses radiation and albedo measured on the glacier.
+- **Climate:** ERA5-Land temperature and ERA5 precipitation for Kyanjin (1960–2025). Each calendar month is
+  corrected to the Kyanjing weather station, cooling with height is measured station to station, and precipitation
+  is scaled to the valley's rain gauge.
+- **Validation:** radar ice thickness and volume (Sugiyama et al. 2013), ICIMOD stake mass balance 2011–2017
+  (Stumm et al. 2021) and the survey maps themselves. The biggest known misfit is that melt doesn't increase fast
+  enough going down the glacier (0.70 vs a measured 1.04 m w.e. per 100 m). The leading suspect is strong
+  Himalayan sunshine on the dark tongue, which air temperature alone doesn't show; that is still being
+  investigated.
+- **In the browser:** the same Python code (NumPy, SciPy, pandas, Plotly) runs on [Pyodide](https://pyodide.org)
+  in a web worker. The first visit downloads ~42 MB once (ready in ~20 s); after that each run takes ~1 s. A test
+  checks that the browser gives exactly the server's answers.
 
-## Put the website online (Hugging Face Spaces)
+Every number shown to students traces to a cited source or a documented calculation. The full explainer, written
+for 14–18-year-olds, is in [app/how_it_works.md](app/how_it_works.md) and on the site's *Learn more* page.
+
+## Run it yourself
+
+The DEMs (≈1.7 GB) and the ICIMOD station files are not in git. Put the DEMs in `DEM_and_ortho/DEM_and_ortho/`
+or point `HIMSIM_DATA` at their folder. The station paths are set with `HIMSIM_KYANJING_AWS`, `HIMSIM_YALA_BC_AWS`
+and `HIMSIM_YALA_GLACIER_AWS`. Without them, the tests that need them are skipped.
 
 ```bash
-python scripts/build_space.py            # needs the DEMs; writes dist/hf-space/ (~1 MB)
-huggingface-cli upload <user>/<space> dist/hf-space . --repo-type space
+conda env create -f environment.yml && conda activate himsim    # Python 3.9, pinned versions
+python -m pytest                                    # 64 tests: Halfar benchmark, mass conservation, field data
+python -m web                                       # student website:  http://127.0.0.1:8600
+python -m streamlit run app/streamlit_app.py        # teacher lab with every model setting
+python scripts/build_static.py                      # the no-server website in dist/static-site
 ```
 
-The host doesn't need the DEMs or the ICIMOD station files. `scripts/build_space.py` packs a small deploy bundle
-(`web/bundle.py`): the 50 m model glacier derived from the survey DEMs, the 1981 → today replay and the
-weather-station checks as statistics only. The Space is a Docker app: Python 3.9, two workers, port 7860.
-
-## Use it from Python
+### Use it from Python
 
 ```python
 from himsim.climate.kyanjin import load_record
@@ -48,20 +102,35 @@ print(run.volume_remaining_pct, run.year_vanished)
 run.to_frame().to_csv("my_scenario.csv")
 ```
 
+### Publish the website
+
+`scripts/build_static.py` builds a static site: the page, the `himsim` package, a small deploy bundle (the 50 m
+model glacier derived from the survey DEMs, plus weather-station *statistics*, never raw data) and pinned wheels.
+Any static host can serve it. The live site is the `gh-pages` branch. `scripts/build_space.py` builds the same app
+as a Docker server (FastAPI) instead.
+
 ## What's inside
 
 | Path | Contents |
 |---|---|
-| `himsim/grid.py` | Model grid, DEM reprojection, gap filling |
-| `himsim/dem.py` | Catalogue of free global DEMs, Copernicus GLO-30 access, ellipsoid ↔ sea-level conversion |
-| `himsim/climate/` | Kyanjin climate record (ERA5-Land / ERA5, bias-corrected to the station), Open-Meteo client |
-| `himsim/glacier/` | scenarios, mass balance, SIA flow, initial thickness, time stepping, sites, history replay, validation |
-| `himsim/viz.py` | Plotly figures |
-| `web/` | Student website: FastAPI server (`web/api.py`, no physics) and plain HTML/CSS/JS pages (`web/static/`), with hover tips, a welcome tour and "Try this" missions (`guide.js`); `web/bundle.py` packs it for hosting |
-| `scripts/` | Data builders and `build_space.py` (the Hugging Face Space) |
-| `app/` | Streamlit teacher lab (every model setting) + "How it works" explainer |
-| `tests/` | Physics tests (mass conservation, Halfar dome, SMB behaviour, Yala hindcast) |
-| `legacy/` | The original 2025 scripts, archived |
+| `himsim/glacier/` | mass balance, SIA ice flow, initial thickness, time stepping, sites, history replay, validation |
+| `himsim/climate/` | Kyanjin climate record, ICIMOD weather-station readers and quality control, Open-Meteo client |
+| `himsim/grid.py`, `himsim/dem.py` | model grid, DEM reprojection, open DEMs (Copernicus GLO-30, SRTM), geoid conversion |
+| `himsim/viz.py` | all Plotly figures |
+| `web/` | student website: plain HTML/CSS/JS, one logic module (`core.py`) served by FastAPI *or* run in the browser |
+| `app/` | Streamlit teacher lab + the "How it works" explainer |
+| `tests/` | physics, data and website tests |
+| `scripts/` | data builders, site builders, `media/` (screenshots, link-preview card, demo video) |
+| `legacy/` | the original 2025 scripts, archived |
+
+What comes next (more Nepali glaciers, uncertainty ensembles, a Nepali-language UI) is in [ROADMAP.md](ROADMAP.md).
+
+## Author
+
+Made by **Binamra Bhusal** ([LinkedIn](https://www.linkedin.com/in/binamra-bhusal-172085175),
+[GitHub](https://github.com/Binamraaa)). Corrections from glaciologists and ideas from teachers are very welcome:
+please [open an issue](https://github.com/Binamraaa/HimSim/issues). To cite HimSim, use
+[CITATION.cff](CITATION.cff) (GitHub's "Cite this repository" button).
 
 ## Licence
 
@@ -84,16 +153,15 @@ share its source under the same licence. The data listed below keep their own li
 - Weather stations (ICIMOD, Langtang): *Meteorological data from Kyanging automatic weather station* (2016),
   doi:10.26066/RDS.22464; *Meteorological data from Yala Base Camp automatic weather station* (2016),
   doi:10.26066/RDS.26859; *AWS Yala Glacier* (2021), doi:10.26066/RDS.1972507. Kyanjing sets the seasonal temperature
-  correction and Kyanjing + Base Camp the monthly lapse rates (12 values each, in the code); all three check the model. The raw data are not included in this
-  repository.
+  correction and Kyanjing + Base Camp the monthly lapse rates (12 values each, in the code); all three check the
+  model. The raw data are not included in this repository.
 - Melt factors: Shea et al. (2015), The Cryosphere 9, 1105–1128, doi:10.5194/tc-9-1105-2015 (snow 5.3, ice
   8.63 mm w.e. °C⁻¹ d⁻¹).
 - Sunshine melt rule (optional): Litt et al. (2019), Scientific Reports 9, 5264, doi:10.1038/s41598-019-41657-5
   (Yala factors, Table S4); sunshine, albedo and snow ageing (albedo + snow-depth sensor) from the ICIMOD Yala
   Glacier AWS, snowfall frequency from the Yala Base Camp gauge. Snow-ageing curve: Oerlemans & Knap (1998),
   J. Glaciol. 44(147), 231–238, doi:10.1017/S0022143000002574.
-- Copernicus DEM GLO-30: © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018, provided under
-  COPERNICUS by the European Union and ESA.
+- In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT).
 
 ## Acknowledgements
 

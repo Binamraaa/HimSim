@@ -44,6 +44,10 @@ need PRO; the same image runs on any Docker host (Cloud Run, Render) if it liste
 the bundle's history replay must come from the same code that runs the futures. Upload only after the owner says so.
 The Space gets the bundle (50 m derived grids, allowed by the DEM owner 3 Nov 2026) and station **statistics**, never
 raw DEMs or ICIMOD files. Test the bundle path locally with `HIMSIM_WEB_BUNDLE=... python -m web` from `dist/hf-space`.
+**Shareable media** (`scripts/media/capture.mjs`, puppeteer-core + Chrome; ffmpeg for the MP4/GIF): README images in
+`docs/images/`, link-preview card `web/static/social-card.png` (from `scripts/media/card.html`, which hard-codes
+"63 % lost 1981→2025" and "+2 °C → gone ~2073"), demo video in `dist/linkedin/`. `index.html` Open Graph tags use the
+absolute Pages URL. If a model change moves these numbers, re-capture and update `card.html` and the README.
 Headless app check: `tests/test_app.py` (`streamlit.testing.v1.AppTest`). Don't use `st.pills`/`st.segmented_control`:
 AppTest in Streamlit 1.42 can't drive them (it breaks every later interaction); use `st.radio(horizontal=...)`.
 Prepared sites and history runs are cached on disk in `data/cache/` (`himsim.store.cached`), keyed on the inputs

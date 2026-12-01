@@ -126,7 +126,10 @@ became a debris flood that reached Rasuwagadhi in ~7.5 minutes. That is a **mass
       only needed then for site preparation), check results unchanged; a service worker so repeat visits skip the
       network.
 - [x] Licence: AGPL-3.0-or-later (Oct 2026).
-- [ ] Citation file, contributor guide, docs site.
+- [x] Shareable project page (Dec 2026): README rewritten as a landing page (live link, demo GIF, screenshots,
+      how it works, results with the misfits), link-preview card and Open Graph tags on the site, author credit,
+      `CITATION.cff`, reproducible media capture (`scripts/media/`).
+- [ ] Contributor guide, docs site.
 
 ## Open questions for the project owner
 - Who produced the 1981/2007/2015 Yala DEMs? (Publishing derived 50 m versions: allowed, owner, 3 Nov 2026; the

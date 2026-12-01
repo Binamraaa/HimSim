@@ -1,17 +1,23 @@
-# Reproducible environment. The project currently runs in the Anaconda *base* env, which already has all of these.
-#   conda env create -f environment.yml && conda activate himsim
+# Reproducible environment: conda env create -f environment.yml && conda activate himsim
+# Science packages from conda-forge, web packages from pip. The versions match scripts/build_space.py (the deploy
+# bundle is a pickle, so the site must be built with the same versions it runs with).
 name: himsim
 channels: [conda-forge]
 dependencies:
-  - python=3.11
-  - numpy
-  - scipy
-  - pandas
-  - rasterio
-  - pyproj
-  - plotly
-  - streamlit
-  - fastapi
-  - uvicorn
-  - markdown
+  - python=3.9
+  - numpy=1.26.4
+  - pandas=2.2.3
+  - scipy=1.13.1
+  - plotly=5.24.1
+  - rasterio=1.4.3
+  - pyproj=3.6.1
   - pytest
+  - pip
+  - pip:
+      - streamlit==1.42.2
+      - fastapi==0.128.8
+      - starlette==0.49.3
+      - uvicorn==0.39.0
+      - pydantic==2.10.3
+      - httpx==0.28.1
+      - markdown==3.4.1

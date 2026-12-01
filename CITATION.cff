@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use HimSim in teaching or research, please cite it as below."
+type: software
+title: "HimSim: an interactive glacier simulator for students (Yala Glacier, Nepal)"
+abstract: >-
+  An open, learning-oriented glacier model for secondary and high-school students: 2D shallow-ice flow with a
+  monthly degree-day mass balance, driven by station-corrected reanalysis weather, replaying Yala Glacier
+  (Langtang, Nepal) from the 1981 survey to today and running student-chosen climate scenarios to 2100. The model
+  is checked against independent field measurements and runs in the browser with Pyodide.
+authors:
+  - family-names: Bhusal
+    given-names: Binamra
+version: 0.2.0
+license: AGPL-3.0-or-later
+url: "https://binamraaa.github.io/HimSim/"
+repository-code: "https://github.com/Binamraaa/HimSim"
+keywords:
+  - glacier
+  - Himalaya
+  - Nepal
+  - climate change
+  - shallow ice approximation
+  - mass balance
+  - education
+  - Pyodide
