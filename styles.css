@@ -337,8 +337,9 @@ button.menu-item:hover { background: var(--surface-2); }
   font-size: .9rem; font-weight: 600;
 }
 .menu-missions a:hover { background: var(--surface-2); color: var(--ink); }
-.mm-count { font-variant-numeric: tabular-nums; color: var(--ink-3); }
+.mm-count { font-variant-numeric: tabular-nums; color: var(--ink-3); margin-left: auto; }
 .mm-count.all { color: var(--good); }
+.mm-go { color: var(--primary); font-weight: 700; margin-left: 6px; }
 .menu-reset { color: var(--ink-3); font-weight: 500; font-size: .82rem; border-top: 1px solid var(--line); border-radius: 0 0 9px 9px; margin-top: 4px; }
 
 /* ---------- guide: "What am I looking at?" buttons and popover */
@@ -359,6 +360,16 @@ button.menu-item:hover { background: var(--surface-2); }
 [data-guide] { outline: 2px solid transparent; outline-offset: 4px; transition: outline-color .2s; }
 .control[data-guide], .control-group[data-guide], .table-wrap[data-guide], .view[data-guide] { border-radius: var(--radius-sm); }
 [data-guide].guide-focus { outline-color: rgba(42, 120, 214, .45); }
+/* a "?" in the corner of a box that has no title to sit next to */
+.guide-corner { position: absolute; top: 10px; right: 10px; margin: 0; z-index: 2; }
+.hero-figure .guide-corner { top: -8px; right: -8px; }
+.headline-card { position: relative; padding-right: 44px; }
+.control-top > span { display: inline-flex; align-items: center; gap: 2px; }
+.control-label .guide-btn { vertical-align: 1px; }
+/* "Show me where": the part of the page a mission is about glows for a moment */
+.guide-spot { outline: 3px solid var(--accent) !important; outline-offset: 5px; border-radius: var(--radius-sm); animation: spot 1s ease-in-out 3; }
+@keyframes spot { 0%, 100% { box-shadow: 0 0 0 0 rgba(224, 122, 63, 0); } 50% { box-shadow: 0 0 0 10px rgba(224, 122, 63, .28); } }
+@media (prefers-reduced-motion: reduce) { .guide-spot { animation: none; } }
 .guide-pop {
   position: fixed; z-index: 80; width: min(340px, calc(100vw - 16px)); background: var(--surface); color: var(--ink-2);
   border-radius: 14px; box-shadow: 0 4px 10px rgba(30, 42, 56, .10), 0 18px 44px rgba(30, 42, 56, .18); border: 1px solid var(--line);
@@ -405,6 +416,9 @@ button.menu-item:hover { background: var(--surface-2); }
   margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); display: flex; flex-direction: column; gap: 10px; align-items: flex-start;
 }
 .mission-task { margin: 0; color: var(--ink-2); max-width: 75ch; }
+.mission-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mission-actions:empty { display: none; }
+.mission-actions .btn svg { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
 .mission-hint summary { cursor: pointer; color: var(--primary); font-weight: 600; font-size: .88rem; }
 .mission-hint p { margin: 6px 0 0; color: var(--ink-2); font-size: .9rem; max-width: 75ch; }
 .mission-status { margin: 0; color: var(--ink-3); font-size: .85rem; display: flex; align-items: center; gap: 8px; }
@@ -447,7 +461,6 @@ button.menu-item:hover { background: var(--surface-2); }
   background: linear-gradient(160deg, #ffffff 0%, #eaf2fb 60%, #dceaf8 100%);
 }
 .tour-art svg { height: 96px; width: auto; max-width: 100%; }
-.tour-art .tour-chart { height: 110px; }
 .tour-card h2 { color: var(--ink); font-size: 1.45rem; margin: 2px 0 10px; }
 .tour-body p { margin: 0 0 10px; }
 .tour-list { margin: 0 0 10px; padding-left: 22px; }
@@ -457,16 +470,15 @@ button.menu-item:hover { background: var(--surface-2); }
   display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 999px; padding: 5px 14px 5px 5px;
   font-weight: 700; color: var(--ink); box-shadow: var(--shadow); font-size: .9rem;
 }
+.tour-help-art { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.tour-help-chip {
+  display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 999px; padding: 6px 14px 6px 8px;
+  font-weight: 700; color: var(--primary); box-shadow: var(--shadow); font-size: .9rem;
+}
+.tour-help-show { background: var(--primary); color: #fff; padding-left: 14px; }
 .tour-steps b {
   display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--primary); color: #fff; font-size: .75rem;
 }
-.tour-key { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 6px; }
-.tour-key li { display: flex; align-items: center; gap: 10px; }
-.k { flex: none; width: 26px; height: 0; border-top: 3px solid #52514e; }
-.k-past { border-top-width: 5px; }
-.k-base { border-top-style: dashed; }
-.k-you { border-top-color: #2a78d6; }
-.k-dia { width: 12px; height: 12px; border: 0; background: #1baf7a; transform: rotate(45deg); margin: 0 7px; }
 .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; flex-wrap: wrap; }
 .tour-dots { display: flex; gap: 6px; }
 .tour-dots button { width: 9px; height: 9px; border-radius: 50%; border: 0; padding: 0; background: var(--line); cursor: pointer; transition: all .15s; }
@@ -504,6 +516,10 @@ body.no-scroll { overflow: hidden; }
   .tour-card { padding: 18px 18px 16px; }
   .tour-art { height: 104px; }
   .missions-head { flex-direction: column; }
+  /* one row of mission tabs to swipe through, instead of four rows before the mission starts */
+  .mission-tabs { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 3px 16px 6px; scrollbar-width: none; }
+  .mission-tabs::-webkit-scrollbar { display: none; }
+  .mission-tab { flex: none; }
   .guide-menu { position: fixed; left: 16px; right: 16px; top: 56px; width: auto; }
   .steps a { padding: 6px 8px; gap: 6px; }
   .guide-toggle { padding: 5px 6px; gap: 5px; }

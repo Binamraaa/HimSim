@@ -253,7 +253,9 @@
   document.body.appendChild(pop);
 
   const canHover = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
-  const tipsOn = () => store.get(KEY.tips, true);
+  // Off by default: tips open from the "?" buttons, so nothing pops up while a student is just reading or moving the
+  // mouse. Mouse users can switch hover tips on in the Guide menu.
+  const tipsOn = () => store.get(KEY.tips, false);
   let current = null;   // element whose tip is showing
   let pending = null;   // element waiting for the hover delay
   let pinned = false;   // opened with a ? button: stays until closed
@@ -278,7 +280,7 @@
       ${g.see ? `<p>${val(g.see)}</p>` : ""}
       ${g.read ? `<p><span class="gp-label">How to read it</span>${val(g.read)}</p>` : ""}
       ${means ? `<div class="gp-means"><span class="gp-label">What it means</span>${means}</div>` : ""}
-      ${pin ? "" : `<p class="gp-foot">Too many tips? Switch them off under <strong>Guide</strong> at the top.</p>`}`;
+      ${pin ? "" : `<p class="gp-foot">Tips on hover are on. To stop them, open <strong>Guide</strong> at the top.</p>`}`;
     if (current && current !== el) current.classList.remove("guide-focus");
     current = el;
     pinned = pin;
@@ -361,6 +363,7 @@
   const MISSIONS = [
     {
       id: "meet-play", page: "meet", short: "Play the history",
+      show: ['[data-guide="meet-3d"]'],
       title: "Watch the glacier's history",
       task: "Press <strong>▶ Play</strong> under the 3D glacier and watch it from the first survey to today. Which part of the "
         + "glacier changes most?",
@@ -368,18 +371,21 @@
     },
     {
       id: "meet-radar", page: "meet", short: "Find the fair test",
+      show: ['[data-guide="meet-volume"]'],
       title: "Find the measurement the model never saw",
       task: "In <strong>How much ice is left?</strong>, find the green diamond and hover over it (or tap it) to read its value.",
       hint: "It sits on the line, a few years before the dotted \"today\" line.",
     },
     {
       id: "f-today", page: "future", short: "No more warming",
+      show: [`#presets .chip[data-name="${BASELINE}"]`, "#presets"],
       title: "What if the warming stopped today?",
       task: "Choose <strong>Today's climate continues</strong>. Does the glacier stop shrinking?",
       hint: "It's the first idea in the list on the left.",
     },
     {
       id: "f-memory", page: "future", short: "The long run",
+      show: ["#page-future details.more"], open: "#page-future details.more",
       title: "Does the shrinking ever stop?",
       task: "Keep today's climate, open <strong>More options</strong> and run the model until 2200 or later. What happens "
         + "after 2100?",
@@ -387,6 +393,7 @@
     },
     {
       id: "f-tipping", page: "future", short: "Tipping point",
+      show: ['[data-guide="future-warming"]'],
       title: "Find the tipping point",
       task: "With the end year at 2100, find two temperatures <strong>no more than 0.5 °C apart</strong>: one where Yala "
         + "still has some ice in 2100, and one where it is gone.",
@@ -395,6 +402,7 @@
     },
     {
       id: "f-snow", page: "future", short: "Can snow save it?",
+      show: ['[data-guide="future-precip"]'],
       title: "Can more snow save the glacier?",
       task: "Set at least <strong>+1.5 °C</strong> of warming, then make it <strong>30 % wetter or more</strong>. Does the "
         + "extra snow save Yala?",
@@ -402,6 +410,7 @@
     },
     {
       id: "f-sudden", page: "future", short: "Slow or sudden?",
+      show: ['[data-guide="future-mode"]'],
       title: "Slow or sudden?",
       task: "Pick a warming of at least +0.5 °C and run it both <strong>Gradually</strong> and <strong>All at once</strong>. "
         + "How much sooner does the glacier go?",
@@ -409,6 +418,7 @@
     },
     {
       id: "f-why", page: "future", short: "Why does it vanish?",
+      show: ['.tabs [data-view="why"]'],
       title: "Why does the glacier vanish?",
       task: "Choose <strong>+1.5 °C or more</strong> and open the <strong>Why?</strong> tab. Where is the snowline at the end, "
         + "compared with the top of the glacier?",
@@ -416,18 +426,21 @@
     },
     {
       id: "f-cool", page: "future", short: "A cooler world",
+      show: ['#presets .chip[data-name="Cooler"]', '[data-guide="future-warming"]'],
       title: "Can the glacier grow back?",
       task: "Try a <strong>cooler</strong> climate (−0.5 °C or colder). Does Yala grow?",
       hint: "Try the \"Cooler\" idea, then try the same cooling \"Gradually\".",
     },
     {
       id: "t-weak", page: "trust", short: "Weakest spot",
+      show: ['[data-guide="trust-table"]'],
       title: "Find the model's weakest spot",
       task: "Look at the table. Which measurement does the model get most wrong? Think about why before you look at the answer.",
       think: true,
     },
     {
       id: "t-bands", page: "trust", short: "Where it thins",
+      show: ['[data-guide="trust-bands"]'],
       title: "Where does the model go wrong?",
       task: "In <strong>Where on the glacier did the ice thin?</strong>, at which height are the model and the survey maps "
         + "furthest apart?",
@@ -435,6 +448,7 @@
     },
     {
       id: "t-year", page: "trust", short: "Can we use it?",
+      show: ['[data-guide="trust-yearly"]'],
       title: "Wrong years, right average",
       task: "The model gets the average right but misses most single years. Can we still use it to explore the future? "
         + "Decide what you think first.",
@@ -494,11 +508,18 @@
         <div class="mission-body" role="tabpanel">
           <h3>${esc(sel.title)}</h3>
           <p class="mission-task">${sel.task}</p>
-          ${!isDone && sel.think ? `<button type="button" class="btn btn-primary" data-reveal="${sel.id}">I've thought about it: show the answer</button>` : ""}
-          ${!isDone && sel.hint ? `<details class="mission-hint"><summary>Need a hint?</summary><p>${sel.hint}</p></details>` : ""}
-          ${!isDone && !sel.think ? `<p class="mission-status"><span class="dot"></span>Waiting for you to try it…</p>` : ""}
+          ${isDone ? "" : `<div class="mission-actions">
+            ${sel.show ? `<button type="button" class="btn${sel.think ? "" : " btn-primary"}" data-show="${sel.id}">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Show me where</button>` : ""}
+            ${sel.think ? `<button type="button" class="btn btn-primary" data-reveal="${sel.id}">I've thought about it: show the answer</button>` : ""}
+          </div>`}
+          ${!isDone && sel.hint ? `<details class="mission-hint"><summary>Still stuck? Get a hint</summary><p>${sel.hint}</p></details>` : ""}
+          ${!isDone && !sel.think ? `<p class="mission-status"><span class="dot"></span>Just do it on the page: this mission ticks itself off when you've done it.</p>` : ""}
           ${isDone ? `<div class="mission-found"><span class="gp-label">What you discovered</span>${done[sel.id]}</div>` : ""}
         </div>`;
+      const tabs = $(".mission-tabs", box); // on phones the tabs are one row you can swipe: keep the chosen one in view
+      const chosen = $(".mission-tab[aria-selected=\"true\"]", box);
+      if (tabs && chosen && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = chosen.offsetLeft - tabs.offsetLeft - 16;
     });
     renderMenu();
   }
@@ -512,6 +533,8 @@
       $(`[data-missions="${m.page}"] .mission-tab[aria-selected="true"]`)?.focus();
       return;
     }
+    const show = e.target.closest("[data-show]");
+    if (show) { showMe(MISSIONS.find((x) => x.id === show.dataset.show)); return; }
     const reveal = e.target.closest("[data-reveal]");
     if (reveal) {
       const answer = THINK_ANSWERS[reveal.dataset.reveal]();
@@ -519,6 +542,25 @@
       complete(reveal.dataset.reveal, answer, false);
     }
   });
+
+  // "Show me where": scroll to the part of the page a mission is about and make it glow for a moment
+  let spotTimer;
+  function showMe(m) {
+    if (!m) return;
+    if (m.open) { const d = $(m.open); if (d) d.open = true; }
+    const el = m.show.map((sel) => $$(sel).find((x) => x.offsetParent !== null)).find(Boolean);
+    if (!el) return;
+    hideTip();
+    $$(".guide-spot").forEach((x) => x.classList.remove("guide-spot"));
+    clearTimeout(spotTimer);
+    const r = el.getBoundingClientRect();
+    const top = ($(".topbar")?.getBoundingClientRect().bottom || 0) + 16;
+    window.scrollTo({ behavior: "smooth", // tall parts: show their top; small ones: the middle of the screen
+      top: window.scrollY + (r.height > window.innerHeight * 0.6 ? r.top - top : r.top - (window.innerHeight - r.height) / 2) });
+    void el.offsetWidth; // restart the glow if it is already running
+    el.classList.add("guide-spot");
+    spotTimer = setTimeout(() => el.classList.remove("guide-spot"), 3200);
+  }
 
   function complete(id, found, popup = true) {
     if (id in done || !found) return;
@@ -697,9 +739,10 @@
     {
       art: `<svg viewBox="0 0 120 80" aria-hidden="true"><path d="M4 74 L40 22 L58 46 L72 30 L116 74 Z" fill="#1f5fa8"/><path d="M40 22 L49 35 L43 33 L37 39 L34 32 Z M72 30 L80 41 L75 39 L70 44 L68 38 Z" fill="#fff"/></svg>`,
       title: "Welcome to HimSim",
-      body: () => `<p>You're about to explore <strong>Yala Glacier</strong>, a real glacier in Nepal's Langtang valley. `
-        + "Scientists have measured it for over 40 years.</p><p>HimSim is a <strong>computer model</strong> of it: it melts and "
-        + "moves the ice using physics and real weather records, so you can replay the past and try out futures.</p>",
+      body: () => `<p>You're about to explore <strong>Yala Glacier</strong>, a real glacier in Nepal's Langtang valley that `
+        + "scientists have measured for over 40 years.</p><p>HimSim is a <strong>computer model</strong> of it: it melts and "
+        + "moves the ice using physics and real weather records. Replay the past, then ask <strong>\"what would happen "
+        + "if…?\"</strong> It isn't a forecast: nobody knows exactly how warm the future will be.</p>",
     },
     {
       art: `<div class="tour-steps"><span><b>1</b>Meet Yala</span><span><b>2</b>Change the climate</span><span><b>3</b>Can we trust it?</span></div>`,
@@ -707,43 +750,18 @@
       body: () => `<ol class="tour-list">
           <li><strong>Meet Yala</strong>: replay what really happened to the glacier since the first survey.</li>
           <li><strong>Change the climate</strong>: choose a future and see what happens to the ice.</li>
-          <li><strong>Can we trust it?</strong>: see how the model did against real measurements.</li>
+          <li><strong>Can we trust it?</strong>: see where the model matches real measurements, and where it struggles.</li>
         </ol><p>The buttons at the top take you to each step. <strong>Learn more</strong> explains how the model works.</p>`,
     },
     {
-      art: `<svg viewBox="0 0 240 110" aria-hidden="true" class="tour-chart">
-          <line x1="20" y1="96" x2="232" y2="96" stroke="#dde5ee" stroke-width="2"/>
-          <path d="M20 20 C50 24 80 34 110 44" fill="none" stroke="#52514e" stroke-width="5" stroke-linecap="round"/>
-          <path d="M110 44 C140 52 175 58 228 64" fill="none" stroke="#52514e" stroke-width="2.5" stroke-dasharray="6 5"/>
-          <path d="M110 44 C135 58 160 80 186 96" fill="none" stroke="#2a78d6" stroke-width="3" stroke-linecap="round"/>
-          <line x1="110" y1="8" x2="110" y2="96" stroke="#9aa6b2" stroke-width="1.5" stroke-dasharray="2 4"/>
-          <text x="110" y="7" text-anchor="middle" font-size="10" fill="#4a5868">today</text>
-          <path d="M84 27 l6 6 -6 6 -6 -6 z" fill="#1baf7a" stroke="#fff" stroke-width="1.5"/>
-        </svg>`,
-      title: "Reading the main chart",
-      body: () => `<p>Time runs left to right; the higher the line, the more ice in the glacier.</p>
-        <ul class="tour-key">
-          <li><span class="k k-past"></span>Thick grey line: the past, replayed by the model</li>
-          <li><span class="k k-base"></span>Dashed line: if today's climate simply continues</li>
-          <li><span class="k k-you"></span>Coloured line: the climate you chose</li>
-          <li><span class="k k-dia"></span>Green diamond: a real measurement</li>
-        </ul><p>When a line reaches the bottom, the glacier is gone.</p>`,
-    },
-    {
-      art: `<svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="40" r="30" fill="#fdeee4"/><text x="60" y="52" text-anchor="middle" font-size="36" font-weight="800" fill="#e07a3f">?</text></svg>`,
-      title: "\"What if\", not a forecast",
-      body: () => "<p>Nobody knows exactly how warm the future will be. The model answers <strong>what would happen if</strong> "
-        + "the climate changed the way you choose.</p><p>It isn't perfect either. Step 3 shows where it matches real "
-        + "measurements and where it struggles, so you can judge it yourself.</p>",
-    },
-    {
-      art: `<svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="60" cy="40" r="26" fill="none" stroke="#1f5fa8" stroke-width="5"/><circle cx="60" cy="40" r="14" fill="none" stroke="#1f5fa8" stroke-width="5"/><circle cx="60" cy="40" r="4" fill="#e07a3f"/></svg>`,
-      title: "Help is always nearby",
-      body: () => `<p><strong>${canHover ? "Rest your mouse on" : "Tap the small <span class=\"guide-btn guide-btn-demo\">?</span> next to"} `
-        + "any part of a page</strong> to see what it shows, how to read it and what it means.</p>"
-        + `<p>Each step has <strong>Try this</strong> missions: ${MISSIONS.length} small challenges that reveal how glaciers `
-        + "behave. Can you complete them all?</p><p>The <strong>Guide</strong> button at the top brings this tour back and "
-        + "switches the tips on or off.</p>",
+      art: `<div class="tour-help-art"><span class="tour-help-chip"><span class="guide-btn guide-btn-demo">?</span>What is this?</span>`
+        + `<span class="tour-help-chip tour-help-show">Show me where</span></div>`,
+      title: "Stuck? Two kinds of help",
+      body: () => `<p><strong>Press a blue <span class="guide-btn guide-btn-demo">?</span></strong> next to a title or a `
+        + "slider. It explains what you see, how to read it and what it means.</p>"
+        + `<p><strong>Try this</strong> missions are ${MISSIONS.length} small challenges. <strong>Show me where</strong> takes `
+        + "you to the right spot, and each mission ticks itself off when you've done it.</p>"
+        + "<p>The <strong>Guide</strong> button at the top brings this tour back.</p>",
     },
   ];
 
@@ -835,7 +853,7 @@
     $("#menu-missions").innerHTML = PAGES.map((p) => {
       const list = missionsOn(p);
       return `<a href="#${p}" data-menu-page="${p}"><span>${esc(PAGE_NAMES[p])}</span><span class="mm-count${doneCount(list) === list.length ? " all" : ""}">`
-        + `${doneCount(list)}/${list.length}</span></a>`;
+        + `${doneCount(list)}/${list.length} done</span><span class="mm-go" aria-hidden="true">→</span></a>`;
     }).join("");
   }
   menuBtn?.addEventListener("click", (e) => {
@@ -879,7 +897,7 @@
   const on = (name, fn) => document.addEventListener(`himsim:${name}`, (e) => {
     try { fn(e.detail); } catch (err) { console.warn("guide", err); }
   });
-  on("page", (page) => { ctx.page = page; hideTip(); closeMenu(); });
+  on("page", (page) => { ctx.page = page; hideTip(); closeMenu(); disc.hidden = true; });
   on("overview", (o) => { ctx.overview = o; });
   on("future", (f) => {
     ctx.future = f;
