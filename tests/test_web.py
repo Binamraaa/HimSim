@@ -43,6 +43,22 @@ def test_guide_covers_every_hooked_section():
     assert mission_pages == set(re.findall(r'page: "(\w+)"', guide)) == {"meet", "future", "trust"}
 
 
+def test_guide_works_without_a_mouse():
+    """Hover tips are optional, so every explained section must also open from a "?" button (phones, tablets, and
+    mouse users who leave hover tips off), and every mission has a "Show me where" target."""
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    guide = (STATIC / "guide.js").read_text(encoding="utf-8")
+    hooked = set(re.findall(r'data-guide="([\w-]+)"', page))
+    buttons = set(re.findall(r'data-guide-open="([\w-]+)"', page))
+    views = set(re.findall(r'<div class="view" data-view="\w+" data-guide="([\w-]+)"', page))  # the "@view" button
+    # the stat tiles carry their own "?" per number; the table and the scorecard explain themselves
+    own_help = {"meet-stats", "future-stats", "future-table", "trust-score"}
+    assert 'data-guide-open="@view"' in page and views
+    assert hooked - buttons - views == own_help
+    assert "store.get(KEY.tips, false)" in guide  # hover tips are opt-in
+    assert len(re.findall(r'^      id: "', guide, flags=re.M)) == len(re.findall(r"^      show: ", guide, flags=re.M)) == 12
+
+
 def test_overview_matches_the_history_run(client):
     o = client.get("/api/overview").json()
     assert o["site"]["start_year"] == 1981 and o["site"]["surveys"] == [1981, 2007, 2015]

@@ -23,7 +23,7 @@ packages from conda-forge at the `build_space.py` pins, web packages via pip). R
 `conda run -n himsim --no-capture-output python ...` (or activate it) so GDAL/PROJ data paths are set.
 Keep code 3.9-compatible (`from __future__ import annotations`; no `match`).
 ```bash
-python -m pytest                                   # 64 tests, ~40 s once cached; must stay green
+python -m pytest                                   # 65 tests, ~40 s once cached; must stay green
 python -m web                                      # student website, http://127.0.0.1:8600 (FastAPI + web/static)
 python -m streamlit run app/streamlit_app.py       # teacher lab, http://127.0.0.1:8501 (not localhost: a cached app lives there)
 python scripts/fetch_kyanjin_climate.py            # rebuild the Kyanjin climate CSV (needs internet)
@@ -94,8 +94,9 @@ web/static/                     index.html, styles.css, app.js: plain JS, no bui
 web/bundle.py                   deploy bundle (Model pickled + gzip): `python -m web.bundle`; `HIMSIM_WEB_BUNDLE` loads it
 scripts/build_space.py          assembles dist/hf-space (code + bundle + Dockerfile + Space card)
 scripts/build_static.py         assembles dist/static-site (no server; model runs in the browser)
-web/static/guide.js             student guide: hover tips (GUIDE, one entry per `data-guide` hook in index.html), the
-                                first-visit welcome tour and 12 "Try this" missions that complete from what students do.
+web/static/guide.js             student guide: tips (GUIDE, one entry per `data-guide` hook in index.html) opened by "?"
+                                buttons (hover tips opt-in), the 3-card first-visit tour and 12 "Try this" missions that
+                                complete from what students do, each with a `show` target for "Show me where".
                                 Numbers only from API data (app.js sends `himsim:*` events); progress in localStorage.
 app/streamlit_app.py            teacher lab (UI only; no physics). Same 4 steps plus every model setting in the sidebar.
 app/how_it_works.md             student explainer; update whenever physics changes, and re-verify its numbers

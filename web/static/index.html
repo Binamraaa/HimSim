@@ -51,10 +51,10 @@
           <button type="button" class="menu-item" data-act="tour">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>Replay the welcome tour</button>
           <div class="menu-item menu-switch" id="tips-row">
-            <span>Hover tips<small>Explain what you point at</small></span>
-            <button type="button" class="switch" id="tips-switch" role="switch" aria-checked="true" aria-label="Hover tips" data-act="tips"></button>
+            <span>Tips on hover<small>Explain whatever your mouse rests on</small></span>
+            <button type="button" class="switch" id="tips-switch" role="switch" aria-checked="true" aria-label="Tips on hover" data-act="tips"></button>
           </div>
-          <p class="menu-label">Try this missions</p>
+          <p class="menu-label">Missions: go to a page</p>
           <div class="menu-missions" id="menu-missions"></div>
           <button type="button" class="menu-item menu-reset" data-act="reset">Start the missions over</button>
         </div>
@@ -74,6 +74,7 @@
           <div class="hero-badges" id="hero-badges"></div>
         </div>
         <div class="hero-figure" data-guide="meet-lost">
+          <button type="button" class="guide-btn guide-corner" data-guide-open="meet-lost" aria-label="What am I looking at?" title="What am I looking at?">?</button>
           <div class="big-number"><span id="hero-lost">…</span><small>of its ice lost<br><span id="hero-since"></span></small></div>
         </div>
         <svg class="hero-mountains" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
@@ -125,25 +126,25 @@
       <div class="future-layout">
         <aside class="card controls" aria-label="Climate controls">
           <div class="control-group" data-guide="future-presets">
-            <h2>Pick an idea</h2>
+            <h2>Pick an idea <button type="button" class="guide-btn" data-guide-open="future-presets" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2>
             <div class="chips" id="presets" role="group" aria-label="Climate ideas"></div>
             <p class="preset-note" id="preset-note"></p>
           </div>
 
           <h2>…or set your own</h2>
           <div class="control" data-guide="future-warming">
-            <div class="control-top"><label for="warming">Temperature change</label><output id="warming-out">+2.0 °C</output></div>
+            <div class="control-top"><span><label for="warming">Temperature change</label> <button type="button" class="guide-btn" data-guide-open="future-warming" aria-label="What am I looking at?" title="What am I looking at?">?</button></span><output id="warming-out">+2.0 °C</output></div>
             <input type="range" id="warming" min="-2" max="5" step="0.1" value="2">
             <div class="range-ends"><span>−2 °C cooler</span><span>+5 °C warmer</span></div>
             <p class="hint" id="warming-hint">Compared with today's climate.</p>
           </div>
           <div class="control" data-guide="future-precip">
-            <div class="control-top"><label for="precip">Rain and snow</label><output id="precip-out">±0 %</output></div>
+            <div class="control-top"><span><label for="precip">Rain and snow</label> <button type="button" class="guide-btn" data-guide-open="future-precip" aria-label="What am I looking at?" title="What am I looking at?">?</button></span><output id="precip-out">±0 %</output></div>
             <input type="range" id="precip" min="-50" max="50" step="5" value="0">
             <div class="range-ends"><span>50 % drier</span><span>50 % wetter</span></div>
           </div>
           <div class="control" data-guide="future-mode">
-            <span class="control-label" id="mode-label">How does the change arrive?</span>
+            <span class="control-label"><span id="mode-label">How does the change arrive?</span> <button type="button" class="guide-btn" data-guide-open="future-mode" aria-label="What am I looking at?" title="What am I looking at?">?</button></span>
             <div class="segmented" role="radiogroup" aria-labelledby="mode-label">
               <button type="button" role="radio" data-gradual="true" aria-checked="true">Gradually, by 2100</button>
               <button type="button" role="radio" data-gradual="false" aria-checked="false">All at once, now</button>
@@ -161,6 +162,7 @@
 
         <div class="results" id="results" aria-live="polite">
           <div class="headline-card" data-guide="future-headline">
+            <button type="button" class="guide-btn guide-corner" data-guide-open="future-headline" aria-label="What am I looking at?" title="What am I looking at?">?</button>
             <p class="headline" id="headline">Running the model…</p>
             <p class="comparison" id="comparison"></p>
           </div>

@@ -104,6 +104,11 @@ became a debris flood that reached Rasuwagadhi in ~7.5 minutes. That is a **mass
 - [x] In-app guide on the website (Nov 2026): hover tips on every section ("what you see / how to read it / what it
       means"), a 5-card welcome tour on the first visit, and 12 "Try this" missions (tipping point, committed loss,
       snow vs warming, gradual vs sudden, the snowline, the reality check) that complete from what students do.
+- [x] Friendlier guide (Dec 2026, after the owner found it confusing): tips open from a "?" on every section and
+      control (hover tips now opt-in, so nothing pops up uninvited; also works on phones); "Show me where" on every
+      mission scrolls to the right control and makes it glow; plain "ticks itself off" status; the mission-complete
+      card closes on page change; tour cut from 5 to 3 cards ending with how to get help; swipeable mission tabs on
+      phones. `test_guide_works_without_a_mouse` keeps every tip reachable without hovering.
 - [ ] Classroom features: printable worksheets with a teacher answer sheet, a glossary, Nepali-language UI.
 - [x] Student website (Nov 2026): `python -m web`, FastAPI + plain HTML/JS, "clean glacier" design; the Streamlit
       app stays as the teacher lab. Next: teacher settings and the DEM explainer on the website, Nepali UI.

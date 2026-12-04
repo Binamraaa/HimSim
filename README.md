@@ -30,7 +30,8 @@ years. HimSim lets a student:
 3. **Ask "can we trust it?"** The model is tuned with a *single number* and then graded against **11 field
    measurements it never saw**: **7 match, 3 are close, 1 is off**. The site shows the misses and explains them.
 
-A guided tour, hover tips on every chart and 12 "Try this" missions turn it into a lesson rather than a dashboard.
+A three-card welcome tour, a **?** on every chart and control, and 12 "Try this" missions (each with a *Show me
+where* button, ticking themselves off as students work) turn it into a lesson rather than a dashboard.
 No sign-up, no server: the Python model runs inside the browser.
 
 | Watch 44 years go by | Can we trust it? |
@@ -78,7 +79,7 @@ and `HIMSIM_YALA_GLACIER_AWS`. Without them, the tests that need them are skippe
 
 ```bash
 conda env create -f environment.yml && conda activate himsim    # Python 3.9, pinned versions
-python -m pytest                                    # 64 tests: Halfar benchmark, mass conservation, field data
+python -m pytest                                    # 65 tests: Halfar benchmark, mass conservation, field data
 python -m web                                       # student website:  http://127.0.0.1:8600
 python -m streamlit run app/streamlit_app.py        # teacher lab with every model setting
 python scripts/build_static.py                      # the no-server website in dist/static-site
