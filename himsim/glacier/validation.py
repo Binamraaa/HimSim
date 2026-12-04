@@ -113,7 +113,9 @@ def reality_check(data: SiteData, hist) -> pd.DataFrame:
         if r.period == cal:
             continue
         m = Measurement(f"How fast did the surface drop, {r.period.replace('-', '–')}?", "geodetic",
-                        round(r.observed_m_per_yr, 2), "m/yr", "Yala survey DEMs (this project)")
+                        round(r.observed_m_per_yr, 2), "m/yr",
+                        "Sunako et al. (2023), Journal of Glaciology 69(274), doi:10.1017/jog.2022.118: survey DEMs "
+                        "(Zenodo doi:10.5281/zenodo.7412758, CC BY 4.0); rate computed by HimSim")
         rows.append((m, r.modeled_m_per_yr))
     for m in data.site.measurements:
         rows.append((m, MODEL_VALUES[m.kind](data, hist, **dict(m.params))))

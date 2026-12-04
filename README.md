@@ -59,7 +59,7 @@ flowchart LR
   corrected to the Kyanjing weather station, cooling with height is measured station to station, and precipitation
   is scaled to the valley's rain gauge.
 - **Validation:** radar ice thickness and volume (Sugiyama et al. 2013), ICIMOD stake mass balance 2011–2017
-  (Stumm et al. 2021) and the survey maps themselves. The biggest known misfit is that melt doesn't increase fast
+  (Stumm et al. 2021) and the 1981, 2007 and 2015 survey maps themselves (Sunako et al. 2023). The biggest known misfit is that melt doesn't increase fast
   enough going down the glacier (0.70 vs a measured 1.04 m w.e. per 100 m). The leading suspect is strong
   Himalayan sunshine on the dark tongue, which air temperature alone doesn't show; that is still being
   investigated.
@@ -140,7 +140,13 @@ share its source under the same licence. The data listed below keep their own li
 
 ## Data credits
 
-- Yala DEMs and orthophotos 1981/2007/2015: bias-corrected and co-registered (provenance to be documented).
+- Yala DEMs and orthophotos 1981/2007/2015: Sunako, S., Fujita, K., Izumi, T., Yamaguchi, S., Sakai, A. and
+  Kayastha, R. B. (2023), *Up-glacier propagation of surface lowering of Yala Glacier, Langtang Valley, Nepal
+  Himalaya*, Journal of Glaciology 69(274), 425–432, doi:10.1017/jog.2022.118; dataset: Zenodo,
+  doi:10.5281/zenodo.7412758, licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 1981: map from
+  ground photogrammetry (Yokoyama 1984; Fujita and Nuimura); 2007: oblique aerial photographs; 2015: UAV survey.
+  HimSim converts the heights to EGM2008 and resamples them to its 50 m grid; the website ships only those derived
+  grids.
 - Glacier outlines: Randolph Glacier Inventory 6.0, RGI60-15.03954 (Yala) and RGI60-15.04847 (Rikha Samba)
   (RGI Consortium 2017, doi:10.7265/N5-RGI-60), via GLIMS.
 - Open DEMs: Copernicus GLO-30 (© DLR e.V. 2010–2014 and © Airbus 2014–2018, provided under COPERNICUS by the

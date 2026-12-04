@@ -8,7 +8,9 @@ actually uses:
 * the 1981 -> today replay (``HistoryRun``) and the climate record it was run with,
 * the station checks as **statistics only** (model-minus-thermometer means), never station data.
 
-The DEM owner allowed publishing these derived 50 m grids (owner decision, 3 Nov 2026).
+The DEM owner allowed publishing these derived 50 m grids (owner decision, 3 Nov 2026). The survey DEMs are the
+Sunako et al. (2023) dataset, Zenodo doi:10.5281/zenodo.7412758, CC BY 4.0: sharing derived data is allowed with
+credit, which the README, the explainer and the reality-check table give.
 
 Build it:   python -m web.bundle            (writes web/data/yala_bundle.pkl.gz, ~4 MB)
 Use it:     HIMSIM_WEB_BUNDLE=web/data/yala_bundle.pkl.gz python -m web

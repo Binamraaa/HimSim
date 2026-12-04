@@ -80,6 +80,7 @@ Nepal), choose a future climate, and check the model against real measurements.
 * Built from commit `{commit}`.
 
 This Space runs the website from a small deploy bundle: the 50 m model glacier derived from the Yala survey DEMs
+(Sunako et al. 2023, J. Glaciol., doi:10.1017/jog.2022.118; data doi:10.5281/zenodo.7412758, CC BY 4.0)
 and weather-station *statistics*. It contains no raw survey DEMs and no ICIMOD station data.
 """
 

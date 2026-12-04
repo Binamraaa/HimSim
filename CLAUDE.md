@@ -42,7 +42,7 @@ serves `dist/static-site` (GitHub Pages: keep paths relative). Rebuild after any
 pinned versions in `build_space.py`, which must match the local env so the bundle unpickles). HF Docker Spaces now
 need PRO; the same image runs on any Docker host (Cloud Run, Render) if it listens on the host's port. Rebuild and re-upload after *any* change to `himsim/` or `web/`:
 the bundle's history replay must come from the same code that runs the futures. Upload only after the owner says so.
-The Space gets the bundle (50 m derived grids, allowed by the DEM owner 3 Nov 2026) and station **statistics**, never
+The Space gets the bundle (50 m derived grids: allowed by the DEM owner 3 Nov 2026 and by the dataset's CC BY 4.0 licence) and station **statistics**, never
 raw DEMs or ICIMOD files. Test the bundle path locally with `HIMSIM_WEB_BUNDLE=... python -m web` from `dist/hf-space`.
 **Shareable media** (`scripts/media/capture.mjs`, puppeteer-core + Chrome; ffmpeg for the MP4/GIF): README images in
 `docs/images/`, link-preview card `web/static/social-card.png` (from `scripts/media/card.html`, which hard-codes
@@ -133,6 +133,12 @@ legacy/                         archived 2025 scripts: never edit or import
 ## Data facts
 - Yala DEMs: `DEM_and_ortho/DEM_and_ortho/` (override `HIMSIM_DATA`), **git-ignored**. 1981 = 10 m, 2007 = 2 m
   (wide valley coverage), 2015 = 1 m; nodata −3.4e38; EPSG:32645. `2015Yala_ortho.tif` is 1.6 GB, never read whole.
+  **Source (found 4 Dec 2026):** Sunako, Fujita, Izumi, Yamaguchi, Sakai & Kayastha (2023), J. Glaciol. 69(274),
+  425–432, doi:10.1017/jog.2022.118; files identical to Zenodo doi:10.5281/zenodo.7412758 (CC BY 4.0, credit required;
+  also has dated Yala outlines 1981/2007/2009/2012/2015). 1981 from a ground-photogrammetry map (Yokoyama 1984; Fujita &
+  Nuimura), 2007 from 14 oblique photos from a private jet (weakest), 2015 from 519 UAV photos. Credited in the README,
+  `how_it_works.md` and the reality-check source of the DEM thinning rows. Locally the files sit in
+  `C:/Users/ALiEN/dev/ICE_SHEET_DEM/DEM_and_ortho/DEM_and_ortho` (next to the three ICIMOD AWS folders).
 - **Vertical datum (inferred):** Yala DEMs are WGS84-ellipsoidal. On rock they sit 30.0–31.5 m below Copernicus,
   matching the EGM2008 undulation −31.4 m. `load_site` converts them. Producer confirmation still pending.
 - Copernicus GLO-30: `https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N28_00_E085_00_DEM/...`,

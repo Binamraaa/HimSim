@@ -132,5 +132,6 @@ became a debris flood that reached Rasuwagadhi in ~7.5 minutes. That is a **mass
 - [ ] Contributor guide, docs site.
 
 ## Open questions for the project owner
-- Who produced the 1981/2007/2015 Yala DEMs? (Publishing derived 50 m versions: allowed, owner, 3 Nov 2026; the
-  producer still needs crediting in the README.)
+- ~~Who produced the 1981/2007/2015 Yala DEMs?~~ Answered 4 Dec 2026: Sunako et al. (2023), J. Glaciol.,
+  doi:10.1017/jog.2022.118; data on Zenodo, doi:10.5281/zenodo.7412758 (CC BY 4.0), now credited. Still open: their
+  vertical datum (inferred ellipsoidal), and whether to use their dated outlines (1981–2015) for the area checks.

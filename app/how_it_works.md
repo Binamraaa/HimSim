@@ -45,14 +45,20 @@ than they are thick.
 
 | What the model needs | Where it comes from |
 |---|---|
-| Shape of the glacier surface in 1981 | Survey DEM (elevation map) of Yala, 1981 |
-| Mountains around the glacier | Yala DEMs from 2007 and 2015, plus the free Copernicus GLO-30 DEM |
+| Shape of the glacier surface in 1981 | Survey DEM (elevation map) of Yala, 1981, made from photographs taken on the ground |
+| Mountains around the glacier | Yala DEMs from 2007 (photographs taken from a plane) and 2015 (a drone survey), plus the free Copernicus GLO-30 DEM |
 | Glacier outline | Randolph Glacier Inventory 6.0 (glacier RGI60-15.03954, mapped in 2000) |
 | How thick the ice is | *Estimated*: ice is thickest where the surface is flattest, scaled so the total matches what similar-sized glaciers hold |
 | Weather 1960–2025 | Kyanjin: ERA5-Land temperature with its seasons corrected to the Kyanjing weather station (2012–2019), and ERA5 precipitation corrected to the station's measured 867 mm per year |
 | Cooling with height | Measured for each calendar month between the Kyanjing (3862 m) and Yala Base Camp (5090 m) weather stations, 2012–2019 |
 | Melt rates | Snow 5.3 and bare ice 8.63 mm of water per °C per day (Shea et al. 2015) |
 | Calibration | One temperature correction, chosen so that the 1981–2015 ice loss matches the DEMs. With the measured weather it is small (+0.24 °C) |
+
+The three Yala elevation maps were made and shared by glaciologists from Japanese research institutes and
+universities and from Kathmandu University: Sunako, Fujita, Izumi, Yamaguchi, Sakai and Kayastha (2023), *Journal of Glaciology* 69, 425–432, doi:10.1017/jog.2022.118 (maps:
+doi:10.5281/zenodo.7412758, free to use with credit under CC BY 4.0). Turning photographs into a height map is
+called *photogrammetry*: it works out heights from how the same spot shifts between photos taken from different
+places, the way your two eyes judge distance.
 
 **Heights are above sea level.** The Yala survey DEMs measured height from the *ellipsoid* (GPS height), which
 is about 31 m different from sea level here. They're converted so everything matches the weather station and

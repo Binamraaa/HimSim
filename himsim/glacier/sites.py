@@ -58,6 +58,12 @@ YALA = GlacierSite(
     name="Yala",
     description="Yala Glacier, Langtang valley, Rasuwa district (~28.23 N, 85.62 E). ICIMOD benchmark glacier.",
     bounds=(361500.0, 3121500.0, 366500.0, 3126500.0),
+    # Survey DEMs: Sunako, Fujita, Izumi, Yamaguchi, Sakai & Kayastha (2023), "Up-glacier propagation of surface
+    # lowering of Yala Glacier", J. Glaciol. 69(274), 425-432, doi:10.1017/jog.2022.118; files unchanged from their
+    # dataset, Zenodo doi:10.5281/zenodo.7412758 (CC BY 4.0: credit required). Per the dataset description:
+    # 1981 = 10 m, from a map made by ground photogrammetry in 1981 (Yokoyama 1984; Fujita and Nuimura);
+    # 2007 = 2 m, from 14 oblique photographs taken with handheld cameras from a private jet (the weakest of the
+    # three); 2015 = 1 m, from 519 UAV photographs. The file names carry the authors' co-registration shifts.
     dems={
         1981: "1981Yala_dem_20_-10_bias_cor.tif",
         2007: "2007Yala_dem_0_-4_bias_cor.tif",
