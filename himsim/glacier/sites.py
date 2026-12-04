@@ -137,6 +137,20 @@ def _outline_mask(site: GlacierSite, grid: Grid) -> np.ndarray:
     return rasterize(geoms, out_shape=grid.shape, transform=grid.transform, fill=0, default_value=1).astype(bool)
 
 
+def missing_dems(site: GlacierSite) -> list[Path]:
+    """The site's local DEM files that aren't on disk (open DEMs are downloaded on demand, so never missing)."""
+    return [site.path(year) for year in site.dems if not site.is_open(year) and not site.path(year).is_file()]
+
+
+def missing_dems_message(site: GlacierSite, missing: list[Path]) -> str:
+    """What to tell a student who hasn't downloaded the elevation maps yet."""
+    how = ("Download them (about 24 MB) with:\n    python scripts/fetch_yala_dems.py" if site.name == "Yala"
+           else "See the README (Run it yourself) for where to get them.")
+    return (f"{site.name}'s elevation maps (DEMs) are missing: {', '.join(p.name for p in missing)}\n"
+            f"  Looked in: {missing[0].parent}\n  {how}\n"
+            "  If you already have them somewhere else, set HIMSIM_DATA to that folder.")
+
+
 def load_site(site: GlacierSite, dx: float = 50.0, thickness_method: str = "scaled",
               use_copernicus: bool = True) -> SiteData:
     """Build the model domain: glacier mask, surface, ice thickness and bed.
@@ -151,6 +165,9 @@ def load_site(site: GlacierSite, dx: float = 50.0, thickness_method: str = "scal
     grid = site.grid(dx)
     notes = []
     files = [year for year in site.dems if not site.is_open(year)]
+    missing = missing_dems(site)
+    if missing:
+        raise FileNotFoundError(missing_dems_message(site, missing))
     observed = {year: read_on_grid(site.path(year), grid) for year in files}
     if files and site.vertical_datum == "ellipsoid":
         n = geoid_undulation(grid, site.geoid_fallback)

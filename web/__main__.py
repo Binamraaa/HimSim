@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
+import sys
 
 import uvicorn
 
@@ -17,6 +19,13 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8600)
     parser.add_argument("--workers", type=int, default=1, help="processes; each loads the glacier and warms up itself")
     args = parser.parse_args()
+    if not os.environ.get("HIMSIM_WEB_BUNDLE"):  # built from the DEMs: say so now if they're missing, not in the browser
+        from himsim.glacier.sites import SITES, missing_dems, missing_dems_message
+        from web.core import SITE
+
+        missing = missing_dems(SITES[SITE])
+        if missing:
+            sys.exit(missing_dems_message(SITES[SITE], missing))
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
     uvicorn.run("web.api:app", host=args.host, port=args.port, workers=args.workers, proxy_headers=True,
                 forwarded_allow_ips="*")

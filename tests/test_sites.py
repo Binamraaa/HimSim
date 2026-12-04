@@ -30,3 +30,28 @@ def test_rikha_samba_domain_matches_rgi():
     # Copernicus terrain and SRTM agree on rock to within a few metres (datums both converted to EGM2008)
     assert abs(np.median((data.observed[2000] - data.observed[2013])[~m])) < 6
     assert data.ice_domain[m].all() and np.isfinite(data.bed).all()
+
+
+def test_missing_dems_say_how_to_get_them(tmp_path, monkeypatch):
+    """A student who skipped the download gets the fix (the fetch script), not a raster-library traceback."""
+    import himsim.glacier.sites as sites
+
+    monkeypatch.setattr(sites, "DATA_ROOT", tmp_path)
+    yala = SITES["Yala"]
+    assert [p.name for p in sites.missing_dems(yala)] == list(yala.dems.values())
+    assert sites.missing_dems(SITES["Rikha Samba"]) == []  # open DEMs download themselves
+    with pytest.raises(FileNotFoundError, match="scripts/fetch_yala_dems.py"):
+        load_site(yala)
+
+
+def test_fetch_script_downloads_the_files_the_site_reads():
+    """scripts/fetch_yala_dems.py must fetch exactly Yala's DEM files, with the Zenodo record the README credits."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "fetch_yala_dems.py"
+    spec = importlib.util.spec_from_file_location("fetch_yala_dems", path)
+    fetch = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(fetch)
+    assert sorted(fetch.FILES) == sorted(SITES["Yala"].dems.values())
+    assert "zenodo.org/records/7412758/" in fetch.URL and "10.5281/zenodo.7412758" in fetch.CREDIT

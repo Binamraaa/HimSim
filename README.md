@@ -73,17 +73,57 @@ for 14–18-year-olds, is in [app/how_it_works.md](app/how_it_works.md) and on t
 
 ## Run it yourself
 
-The DEMs (≈1.7 GB) and the ICIMOD station files are not in git. Put the DEMs in `DEM_and_ortho/DEM_and_ortho/`
-or point `HIMSIM_DATA` at their folder. The station paths are set with `HIMSIM_KYANJING_AWS`, `HIMSIM_YALA_BC_AWS`
-and `HIMSIM_YALA_GLACIER_AWS`. Without them, the tests that need them are skipped.
+**Just want to use it?** You don't need to install anything: the [live site](https://binamraaa.github.io/HimSim/)
+runs the full model in your browser. Install it on your own computer to change the model, run the tests or open the
+teacher lab with every setting. It takes four steps and about 15 minutes, most of it waiting for downloads.
+
+**1. Get the code.** With git: `git clone https://github.com/Binamraaa/HimSim.git` then `cd HimSim`.
+Without git: press the green **Code** button on GitHub, choose **Download ZIP**, unzip it and open a terminal in
+that folder.
+
+**2. Install Python and the science packages.** Install [Miniforge](https://github.com/conda-forge/miniforge)
+(a free Python installer), open its terminal (*Miniforge Prompt* on Windows), go to the HimSim
+folder and run:
 
 ```bash
-conda env create -f environment.yml && conda activate himsim    # Python 3.9, pinned versions
-python -m pytest                                    # 65 tests: Halfar benchmark, mass conservation, field data
-python -m web                                       # student website:  http://127.0.0.1:8600
-python -m streamlit run app/streamlit_app.py        # teacher lab with every model setting
-python scripts/build_static.py                      # the no-server website in dist/static-site
+conda env create -f environment.yml     # once: Python 3.9 + the exact package versions HimSim was tested with
+conda activate himsim                   # every time you open a new terminal
 ```
+
+**3. Download the glacier maps** (the survey DEMs, about 24 MB):
+
+```bash
+python scripts/fetch_yala_dems.py
+```
+
+The maps are part of a 1.6 GB dataset on Zenodo (Sunako et al. 2023), but almost all of it is an aerial photo
+the model never uses. The script downloads only the three height maps and puts them in `DEM_and_ortho/DEM_and_ortho/`,
+where HimSim looks. If your network drops, run it again: it keeps what it already has. If you keep the maps
+somewhere else, set `HIMSIM_DATA` to that folder.
+
+**4. Start it:**
+
+```bash
+python -m web                                   # student website: open http://127.0.0.1:8600
+python -m streamlit run app/streamlit_app.py    # teacher lab with every model setting
+```
+
+The first start takes about 15 seconds and needs internet once, to fetch a small piece of a world height map
+(Copernicus) for the terrain around the glacier. After that it starts in a second and works offline.
+
+**Check it works** (optional): `python -m pytest` runs 67 tests (ice-flow benchmark, mass conservation, the field
+data, the website). About 8 are *skipped* without the weather-station files below (and the website bundle); that is expected.
+
+**The weather-station files (optional).** ICIMOD shares the hourly records of three Langtang weather stations
+free after registering ([Kyanjing](https://doi.org/10.26066/RDS.22464),
+[Yala Base Camp](https://doi.org/10.26066/RDS.26859), [Yala Glacier](https://doi.org/10.26066/RDS.1972507)).
+HimSim does **not** need them to run: the corrections worked out from them are already in the code as monthly
+numbers. With them you also see the model-versus-thermometer charts and can run the station tests. Unzip each
+download into the HimSim folder as it comes (for example `AWS Yala Glacier/data/AWSYalaGlacier.csv`), or point
+`HIMSIM_KYANJING_AWS`, `HIMSIM_YALA_BC_AWS` and `HIMSIM_YALA_GLACIER_AWS` at the three CSV files.
+Their older terms forbid copying them without ICIMOD's consent, so please don't share them (git already ignores them).
+
+To build the no-server website yourself: `python scripts/build_static.py` (into `dist/static-site`).
 
 ### Use it from Python
 

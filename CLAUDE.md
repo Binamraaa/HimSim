@@ -23,10 +23,11 @@ packages from conda-forge at the `build_space.py` pins, web packages via pip). R
 `conda run -n himsim --no-capture-output python ...` (or activate it) so GDAL/PROJ data paths are set.
 Keep code 3.9-compatible (`from __future__ import annotations`; no `match`).
 ```bash
-python -m pytest                                   # 65 tests, ~40 s once cached; must stay green
+python -m pytest                                   # 67 tests, ~40 s once cached; must stay green
 python -m web                                      # student website, http://127.0.0.1:8600 (FastAPI + web/static)
 python -m streamlit run app/streamlit_app.py       # teacher lab, http://127.0.0.1:8501 (not localhost: a cached app lives there)
 python scripts/fetch_kyanjin_climate.py            # rebuild the Kyanjin climate CSV (needs internet)
+python scripts/fetch_yala_dems.py                  # the 3 Yala DEMs (~24 MB of the 1.6 GB Zenodo zip, HTTP ranges)
 python scripts/build_space.py                      # Hugging Face Space in dist/hf-space (rebuilds web/data bundle)
 python scripts/build_static.py                     # static site in dist/static-site: model runs in the browser
 python -m http.server 8700 -d dist/static-site     # try the static site at http://127.0.0.1:8700
