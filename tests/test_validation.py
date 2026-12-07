@@ -80,6 +80,9 @@ def test_yala_reality_check():
     assert rc.loc["How fast did the surface drop, 2007–2015?", "grade"] == "matches"  # since the measured lapse rates
     assert (rc["grade"] == "matches").sum() >= 7
     assert (rc["grade"] == "off").sum() <= 1  # known: SMB gradient 0.70 vs 1.04
+    # the survey-map rows split the tuning period: the site must not call them "never seen" (web/core.trust_intro)
+    assert sorted(rc.index[rc["kind"] == "geodetic"]) == ["How fast did the surface drop, 1981–2007?",
+                                                          "How fast did the surface drop, 2007–2015?"]
     assert len(yearly_mass_balance(hist, dict(data.site.yearly_mass_balance))) == 6
 
 

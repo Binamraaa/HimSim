@@ -326,10 +326,13 @@ with tabs[1]:
 with tabs[2]:
     rc = reality_check(data, hist)
     n = rc["grade"].value_counts()
+    maps = int((rc["kind"] == "geodetic").sum())  # same text as web/core.trust_intro
     st.markdown(
         f"A model is only useful if it matches reality. We tuned this one with **a single number**: the average "
         f"thinning from {period[0]} to {period[1]} seen in the survey maps. Then we compared it with "
-        f"**{len(rc)} other measurements it never saw**, made by scientists on the glacier.")
+        f"**{len(rc)} measurements**. Of these, {maps} split that same thinning into shorter periods, to test whether "
+        f"the model gets the *timing* right. The other **{len(rc) - maps}** (radar, stakes and satellite images) "
+        f"are measurements it never saw.")
     c1, c2, c3 = st.columns(3)
     c1.metric("✅ Matches", int(n.get("matches", 0)), help="Within the measurement's stated uncertainty, or within 10 %.")
     c2.metric("🟡 Close", int(n.get("close", 0)), help="Within 25 % of the measured value.")

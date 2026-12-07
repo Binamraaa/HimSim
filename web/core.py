@@ -366,6 +366,17 @@ def _file_station_summary() -> dict | None:
     return station_summary(model().hist, model().record, stations) if stations else None
 
 
+def trust_intro(rc: pd.DataFrame, period: tuple[int, int]) -> str:
+    """What the model was tuned on and what it is checked against. The survey-map rows split the tuning period, so
+    they test the timing, not the total: only the other rows are data the model never saw. (Same text in the lab.)"""
+    maps = int((rc["kind"] == "geodetic").sum())
+    return (f"A model is only useful if it matches reality. We tuned this one with **a single number**: the average "
+            f"thinning from {period[0]} to {period[1]} seen in the survey maps. Then we compared it with "
+            f"**{len(rc)} measurements**. Of these, {maps} split that same thinning into shorter periods, to test whether "
+            f"the model gets the *timing* right. The other **{len(rc) - maps}** (radar, stakes and satellite images) "
+            f"are measurements it never saw.")
+
+
 def reality() -> dict:
     m = model()
     data, hist, period, record = m.data, m.hist, m.period, m.record
@@ -373,9 +384,7 @@ def reality() -> dict:
     counts = rc["grade"].value_counts()
     struggles = rc[(rc["grade"] != "matches") & (rc["why_off"] != "")].drop_duplicates("why_off")
     out = {
-        "intro": f"A model is only useful if it matches reality. We tuned this one with **a single number**: the average "
-                 f"thinning from {period[0]} to {period[1]} seen in the survey maps. Then we compared it with "
-                 f"**{len(rc)} other measurements it never saw**, made by scientists on the glacier.",
+        "intro": trust_intro(rc, period),
         "counts": {g: int(counts.get(g, 0)) for g in ("matches", "close", "off")},
         "rows": [{"question": r.question, "measured": r.measured, "model": r.model, "grade": r.grade, "source": r.source}
                  for r in rc.itertuples()],

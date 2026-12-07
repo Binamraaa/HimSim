@@ -27,8 +27,10 @@ years. HimSim lets a student:
 2. **Change the climate.** Pick warming (−2 to +5 °C), more or less snow, and gradual or sudden change, then see
    the ice to 2100 within about a second. With 2 °C of extra local warming by 2100, the glacier is gone by about
    **2073**. Even if today's climate simply continues, only about **18 %** of today's ice is left in 2100.
-3. **Ask "can we trust it?"** The model is tuned with a *single number* and then graded against **11 field
-   measurements it never saw**: **7 match, 3 are close, 1 is off**. The site shows the misses and explains them.
+3. **Ask "can we trust it?"** The model is tuned with a *single number* (how fast the surface dropped from 1981 to
+   2015) and then graded against **11 measurements**: **7 match, 3 are close, 1 is off**. Nine of them (radar,
+   stakes, satellite images) it never saw; the other two test whether it gets the *timing* of that drop right. The
+   site shows the misses and explains them.
 
 A three-card welcome tour, a **?** on every chart and control, and 12 "Try this" missions (each with a *Show me
 where* button, ticking themselves off as students work) turn it into a lesson rather than a dashboard.
@@ -36,7 +38,7 @@ No sign-up, no server: the Python model runs inside the browser.
 
 | Watch 44 years go by | Can we trust it? |
 |---|---|
-| ![3D replay of Yala Glacier and its ice volume since 1981](docs/images/meet-history.png) | ![Scorecard: the model against 11 independent field measurements](docs/images/trust.png) |
+| ![3D replay of Yala Glacier and its ice volume since 1981](docs/images/meet-history.png) | ![Scorecard: the model against 11 field measurements](docs/images/trust.png) |
 
 ## How it works
 

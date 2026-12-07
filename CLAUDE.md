@@ -92,6 +92,9 @@ web/static/                     index.html, styles.css, app.js: plain JS, no bui
                                 to the server or to pyworker.js (Pyodide). Plotly.js from the installed plotly package
                                 (vendor/plotly.min.js, relative path), so it works offline. "Clean glacier"
                                 palette (bg #F6F8FB, blue #1F5FA8, orange #E07A3F for loss, slate #1E2A38).
+                                Phones (≤640 px): `forPhone` in app.js re-lays out the same figures (no toolbar, flat
+                                colour bars, full-width 3D, fixed 2D axes so swipes scroll); tables become cards via
+                                `data-label`. Check 390 px and 360 px wide after front-end changes.
 web/bundle.py                   deploy bundle (Model pickled + gzip): `python -m web.bundle`; `HIMSIM_WEB_BUNDLE` loads it
 scripts/build_space.py          assembles dist/hf-space (code + bundle + Dockerfile + Space card)
 scripts/build_static.py         assembles dist/static-site (no server; model runs in the browser)

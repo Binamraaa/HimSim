@@ -121,6 +121,7 @@ def reality_check(data: SiteData, hist) -> pd.DataFrame:
         rows.append((m, MODEL_VALUES[m.kind](data, hist, **dict(m.params))))
     return pd.DataFrame([{
         "question": m.what,
+        "kind": m.kind,  # "geodetic" = the survey maps, split into the periods inside the tuning period
         "measured": m.shown_as or f"{_fmt(m.value)}{'' if m.uncertainty is None else f' ± {m.uncertainty:.2g}'} {m.unit}",
         "model": f"{_fmt(model)} {m.unit}",
         "grade": m.grade(model),

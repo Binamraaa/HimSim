@@ -67,7 +67,7 @@ ordinary maps. See the *Elevation maps* tab.
 ### 4 · Testing against reality
 
 The model is only told one thing: the **average** ice loss between 1981 and 2015. Then it replays the weather
-of each year, and we compare it with measurements it never saw (tab *3 · Can we trust it?*):
+of each year, and we compare it with other measurements, most of which it never saw (tab *3 · Can we trust it?*):
 
 - the survey maps: did thinning **speed up** after 2007 (measured: from −0.44 to −0.91 m per year)?
 - **radar**: in 2009 scientists measured the ice thickness by sending radio waves through the ice and timing the
