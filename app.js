@@ -58,17 +58,50 @@
     return Object.assign(l, extra || {});
   }
 
+  const isPhone = () => window.matchMedia("(max-width: 640px)").matches;
+
+  // Phones: the same figures, laid out for a narrow screen. No toolbar (it covered the titles), colour scales lie
+  // flat instead of taking a third of the width, the 3D view fills the card, and flat charts don't capture the
+  // finger, so swiping over them scrolls the page (tapping still shows the values).
+  function forPhone(figure) {
+    const l = figure.layout;
+    const flatBar = (t, extra) => ({ ...t, colorbar: { ...(t.colorbar || {}), orientation: "h", x: 0.5, xanchor: "center",
+      len: 0.9, thickness: 9, tickfont: { size: 10 }, title: { text: t.colorbar?.title?.text ?? t.colorbar?.title ?? "", side: "top" }, ...extra } });
+    if (l.scene) {
+      l.height = Math.round(Math.min(560, Math.max(440, window.innerHeight * 0.66)));
+      l.margin = { l: 0, r: 0, t: 36, b: 64 };
+      const bare = (a) => ({ ...(a || {}), title: { text: "" }, showticklabels: false });
+      const eye = l.scene.camera?.eye; // a little closer: on a narrow screen the glacier otherwise floats in empty space
+      l.scene = { ...l.scene, domain: { x: [0, 1], y: [0, 0.86] }, xaxis: bare(l.scene.xaxis), yaxis: bare(l.scene.yaxis),
+                  zaxis: bare(l.scene.zaxis), ...(eye ? { camera: { ...l.scene.camera, eye: { x: eye.x * 0.88, y: eye.y * 0.88, z: eye.z * 0.88 } } } : {}) };
+      figure.data = figure.data.map((t) => (t.type === "surface" && t.showscale !== false ? flatBar(t, { y: 0.99, yanchor: "top" }) : t));
+      if (l.updatemenus) l.updatemenus = l.updatemenus.map((u) => ({ ...u, x: 0, y: 0, yanchor: "top", pad: { r: 4, t: 10 } }));
+      if (l.sliders) l.sliders = l.sliders.map((s) => ({ ...s, x: 0.42, len: 0.58, y: 0, pad: { t: 8 } }));
+      return;
+    }
+    l.dragmode = false;
+    for (const k of ["xaxis", "yaxis", ...Object.keys(l).filter((k) => /^[xy]axis\d+$/.test(k))]) l[k] = { ...(l[k] || {}), fixedrange: true };
+    const bar = figure.data.some((t) => t.colorbar && t.showscale !== false && (t.type === "heatmap" || t.type === "contour"));
+    if (bar) {
+      if (l.height) l.height = Math.min(l.height, 420);
+      l.margin = { ...(l.margin || {}), r: 8, b: 112 };
+      figure.data = figure.data.map((t) => (t.colorbar && t.showscale !== false ? flatBar(t, { y: -0.2, yanchor: "top" }) : t));
+    }
+  }
+
   async function plot(id, fig, extra) {
     await plotlyReady;
     const el = document.getElementById(id);
     if (!el || !fig) return;
     $(".skeleton", el)?.remove();
-    const figure = { data: fig.data, layout: styled(fig.layout, extra), config: CONFIG };
+    const phone = isPhone();
+    const figure = { data: fig.data, layout: styled(fig.layout, extra), config: phone ? { ...CONFIG, displayModeBar: false } : CONFIG };
+    // room for the Play / Pause buttons left of the time slider
+    if (figure.layout.sliders) figure.layout.sliders = figure.layout.sliders.map((s) => ({ ...s, x: 0.26, len: 0.74 }));
+    if (phone) forPhone(figure);
     if (fig.frames && fig.frames.length) {
       Plotly.purge(el); // animated 3D views: start clean so old frames don't linger
       figure.frames = fig.frames;
-      // room for the Play / Pause buttons left of the time slider
-      if (figure.layout.sliders) figure.layout.sliders = figure.layout.sliders.map((s) => ({ ...s, x: 0.26, len: 0.74 }));
       await Plotly.newPlot(el, figure);
     } else {
       await Plotly.react(el, figure);
@@ -259,10 +292,10 @@
       <tbody>${d.table.map((r) => `
         <tr>
           <td><span class="swatch ${r.scenario === "Today's climate continues" ? "dashed" : ""}" style="background:${esc(r.color || "#52514e")}"></span>${esc(r.scenario)}</td>
-          <td class="num">${r.ice_left_pct} %</td>
-          <td class="num">${r.area_km2.toFixed(2)} km²</td>
-          <td class="num">${signed(r.snowline_rise_m, 0, " m")}</td>
-          <td class="num">${r.gone_by ?? "still there"}</td>
+          <td class="num" data-label="Ice left in ${end}">${r.ice_left_pct} %</td>
+          <td class="num" data-label="Area">${r.area_km2.toFixed(2)} km²</td>
+          <td class="num" data-label="Snowline rise">${signed(r.snowline_rise_m, 0, " m")}</td>
+          <td class="num" data-label="Gone by">${r.gone_by ?? "still there"}</td>
         </tr>`).join("")}</tbody>`;
   }
 
@@ -346,8 +379,8 @@
       $("#trust-table").innerHTML = `
         <thead><tr><th>What was measured</th><th>Measured</th><th>Model</th><th>Result</th></tr></thead>
         <tbody>${d.rows.map((r) => `
-          <tr><td>${esc(r.question)}<span class="src">${esc(r.source)}</span></td><td class="num">${esc(r.measured)}</td>
-          <td class="num">${esc(r.model)}</td><td><span class="pill ${esc(r.grade)}">${GRADE[r.grade][0]}</span></td></tr>`).join("")}</tbody>`;
+          <tr><td>${esc(r.question)}<span class="src">${esc(r.source)}</span></td><td class="num" data-label="Measured">${esc(r.measured)}</td>
+          <td class="num" data-label="Model">${esc(r.model)}</td><td data-label="Result"><span class="pill ${esc(r.grade)}">${GRADE[r.grade][0]}</span></td></tr>`).join("")}</tbody>`;
       $("#trust-struggles").innerHTML = d.struggles.length ? `
         <div class="struggles"><h3>Where the model struggles, and why</h3>
         <ul>${d.struggles.map((s) => `<li><em>${esc(s.question)}</em> ${md(s.why)}</li>`).join("")}</ul></div>` : "";

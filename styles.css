@@ -248,6 +248,20 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.12); }
 .pill.off { background: var(--bad-soft); color: var(--bad); }
 .table-grades td:first-child { font-weight: 600; }
 .table-grades .src { display: block; color: var(--ink-3); font-size: .78rem; font-weight: 400; margin-top: 2px; }
+@media (max-width: 640px) { .wide-only { display: none; } }
+/* phones: each row becomes a small card (the name on top, the numbers below with their labels), so no column is cut off */
+@media (max-width: 640px) {
+  .table thead { display: none; }
+  .table, .table tbody { display: block; }
+  .table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+  .table-grades tr { grid-template-columns: 1fr 1fr auto; }
+  .table tr:last-child { border-bottom: 0; }
+  .table td { display: block; padding: 0; border: 0; }
+  .table td:first-child { grid-column: 1 / -1; }
+  .table td.num { white-space: normal; }
+  .table td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-3); font-size: .7rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+}
 
 /* ---------- trust page */
 .score { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
