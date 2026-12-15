@@ -89,6 +89,7 @@ MODEL_VALUES = {
     "volume": lambda d, h, year: float(_by_year(h)[year].sum() * d.grid.cell_area / 1e9),
     "area": lambda d, h, year: float((_by_year(h)[year] > ICE_THRESHOLD_M).sum() * d.grid.cell_area / 1e6),
     "centre_thickness": _centre_thickness,
+    "max_thickness": lambda d, h, year: float(_by_year(h)[year].max()),
     "mass_balance": lambda d, h, first, last: float(
         h.result.smb_glacier[_year_rows(h, first, last)].mean() * RHO_ICE / RHO_WATER),
     "ela": lambda d, h, first, last: float(np.mean(h.result.ela[_year_rows(h, first, last)])),
@@ -105,7 +106,8 @@ def _fmt(v: float) -> str:
 def reality_check(data: SiteData, hist) -> pd.DataFrame:
     """The model against every measurement: DEM thinning rates plus the site's field data.
 
-    The thinning rate over the calibration period is excluded (it was used to tune the model).
+    The thinning rate over the calibration period is excluded (it was used to tune the model). Sites
+    whose DEMs can't be differenced (``GlacierSite.dem_changes_usable``) have no thinning rows.
     """
     rows = []
     cal = f"{hist.calibration_period[0]}-{hist.calibration_period[1]}"

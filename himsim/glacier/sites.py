@@ -19,7 +19,8 @@ from scipy.ndimage import label
 from himsim.dem import geoid_undulation, read_copernicus, read_srtm
 from himsim.grid import Grid, coverage_on_grid, fill_gaps, read_on_grid
 from himsim.store import cached
-from himsim.glacier.observations import YALA_MEASUREMENTS, YALA_YEARLY_MASS_BALANCE, Measurement
+from himsim.glacier.observations import (RIKHA_SAMBA_MEASUREMENTS, RIKHA_SAMBA_TARGET, RIKHA_SAMBA_YEARLY_MASS_BALANCE,
+                                         YALA_MEASUREMENTS, YALA_YEARLY_MASS_BALANCE, MassBalanceTarget, Measurement)
 from himsim.glacier.thickness import initial_thickness
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -43,6 +44,11 @@ class GlacierSite:
     geoid_fallback: float | None = None  # EGM2008 undulation (m) to use if the PROJ geoid grid is unavailable
     measurements: tuple[Measurement, ...] = ()  # independent field data for the reality check
     yearly_mass_balance: tuple[tuple[int, tuple[float, float]], ...] = ()  # (year, (m w.e., ±)) from stakes
+    climate: str = "kyanjin"  # reference climate record, a key of ``history.CLIMATE_RECORDS``
+    # Tuning: by default the mean thinning between the start DEM and the last DEM. A site whose DEMs can't be
+    # differenced reliably names a satellite mass balance instead and sets ``dem_changes_usable`` to False.
+    calibration_target: MassBalanceTarget | None = None
+    dem_changes_usable: bool = True
 
     def path(self, year: int) -> Path:
         return DATA_ROOT / self.dems[year]
@@ -95,6 +101,13 @@ RIKHA_SAMBA = GlacierSite(
     terrain_years=(2013,),
     crs="EPSG:32644",
     outline_geojson=str(OUTLINE_DIR / "rikha_samba_rgi60.geojson"),  # RGI60-15.04847, 6.504 km2
+    measurements=RIKHA_SAMBA_MEASUREMENTS,
+    yearly_mass_balance=tuple(RIKHA_SAMBA_YEARLY_MASS_BALANCE.items()),
+    climate="hidden_valley",
+    # SRTM (radar, penetrates snow by metres) minus Copernicus (2011-2015, no per-cell dates) gives no reliable
+    # thinning rate here, so the model is tuned to the satellite mass balance of Hugonnet et al. (2021).
+    calibration_target=RIKHA_SAMBA_TARGET,
+    dem_changes_usable=False,
 )
 
 SITES: dict[str, GlacierSite] = {YALA.name: YALA, RIKHA_SAMBA.name: RIKHA_SAMBA}

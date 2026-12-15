@@ -1,0 +1,77 @@
+"""Rikha Samba Glacier: the Hidden Valley climate record, the satellite tuning target and the field checks."""
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from himsim.climate import hidden_valley
+from himsim.climate.record import ClimateRecord
+from himsim.glacier.observations import RIKHA_SAMBA_MEASUREMENTS, RIKHA_SAMBA_TARGET, RIKHA_SAMBA_YEARLY_MASS_BALANCE
+
+needs_record = pytest.mark.skipif(not hidden_valley.available(),
+                                  reason="run scripts/fetch_hidden_valley_climate.py first (needs internet)")
+
+
+def _synthetic_record():
+    idx = pd.date_range("1995-01-01", "2004-12-01", freq="MS")
+    p = np.where(idx.month.isin([6, 7, 8, 9]), 80.0, 10.0) * (1 + 0.05 * (idx.year - 1995))
+    return ClimateRecord("synthetic", 5000.0, pd.DataFrame({"t_c": 0.0 * p, "p_mm": p}, index=idx))
+
+
+def test_scaling_to_one_measured_year_keeps_pattern():
+    r = _synthetic_record()
+    s = r.with_precip_scaled_to_total(450.0, "1998-10-01", "1999-09-01", "test")
+    assert s.data.loc["1998-10-01":"1999-09-01", "p_mm"].sum() == pytest.approx(450.0)
+    ratio = s.data["p_mm"] / r.data["p_mm"]
+    assert ratio.std() < 1e-12
+    assert s.sources[-1] == "test"
+
+
+def test_scaling_refuses_missing_months():
+    r = _synthetic_record()
+    r.data.loc["1999-02-01", "p_mm"] = np.nan
+    with pytest.raises(ValueError):
+        r.with_precip_scaled_to_total(450.0, "1998-10-01", "1999-09-01", "test")
+
+
+def test_rikha_samba_field_data_have_sources():
+    for m in RIKHA_SAMBA_MEASUREMENTS:
+        assert m.source and m.unit
+        assert m.accepted is not None or m.kind == "area"  # the satellite area is the only one without ±
+    assert RIKHA_SAMBA_TARGET.value == -0.44 and RIKHA_SAMBA_TARGET.uncertainty == 0.14
+    assert (RIKHA_SAMBA_TARGET.first_year, RIKHA_SAMBA_TARGET.end_year) == (2000, 2020)
+    assert sorted(RIKHA_SAMBA_YEARLY_MASS_BALANCE) == list(range(2012, 2020))
+
+
+@needs_record
+def test_hidden_valley_record_matches_the_measured_year():
+    r = hidden_valley.load_record()
+    assert r.elevation == hidden_valley.RIKHA_SAMBA_AWS.elevation
+    a, b = hidden_valley.PRECIP_REFERENCE_PERIOD
+    assert r.data.loc[a:b, "p_mm"].sum() == pytest.approx(450.0)
+    assert len(r.monthly_lapse) == 12
+    assert r.first_year <= 1981 and r.last_year >= 2021  # covers the tuning period and the field checks
+    checks = hidden_valley.precipitation_cross_checks().set_index("how")["mm_per_year"]
+    assert checks.iloc[0] > 0  # the model's yearly mean; the other rows are for the reader to compare
+
+
+@needs_record
+def test_rikha_samba_tuned_to_satellite_mass_balance():
+    """Tuning reproduces Hugonnet's 2000-2020 mass balance, and the reality check runs on the field data."""
+    from himsim.glacier.history import prepare_history, site_record
+    from himsim.glacier.sites import SITES, prepare_site
+    from himsim.glacier.validation import MODEL_VALUES, reality_check, yearly_mass_balance
+
+    try:
+        data = prepare_site("Rikha Samba", 50.0)
+    except OSError as exc:
+        pytest.skip(f"open DEMs unavailable: {exc}")
+    hist = prepare_history(data, site_record(SITES["Rikha Samba"]))
+    assert hist.calibration_period == (2000, 2020)
+    tuned = MODEL_VALUES["mass_balance"](data, hist, 2000, 2019)
+    # flow moves ice between cells but the glacier-wide balance stays close to the tuning target
+    assert abs(tuned - RIKHA_SAMBA_TARGET.value) < RIKHA_SAMBA_TARGET.uncertainty
+    rc = reality_check(data, hist)
+    assert "geodetic" not in set(rc["kind"])  # no SRTM-minus-Copernicus thinning rows
+    assert len(rc) == len(RIKHA_SAMBA_MEASUREMENTS)
+    assert len(yearly_mass_balance(hist, RIKHA_SAMBA_YEARLY_MASS_BALANCE)) == 8

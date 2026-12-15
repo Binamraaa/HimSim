@@ -3,7 +3,9 @@
 Every ``Measurement`` is a number someone measured, with its source. ``validation.reality_check``
 computes the model's equivalent and grades the match. The model is *calibrated* on one
 number only (the average DEM thinning over the calibration period); every measurement
-here is an independent test.
+here is an independent test. A site without usable repeat DEMs (Rikha Samba) is calibrated on a
+``MassBalanceTarget`` instead, a satellite-measured average mass balance; a measurement that falls inside
+that target's period is then only partly independent of the tuning.
 
 Grading rule (shown to students in the app):
 - inside the stated uncertainty or range, or within 10 % when the source states none -> "matches"
@@ -46,6 +48,17 @@ class Measurement:
         if abs(model - self.value) <= 0.25 * abs(self.value):
             return "close"
         return "off"
+
+
+@dataclass(frozen=True)
+class MassBalanceTarget:
+    """A glacier-wide average mass balance the model is tuned to, for sites without usable repeat DEMs."""
+
+    value: float  # m w.e. per year
+    uncertainty: float
+    first_year: int  # Jan 1 of first_year ...
+    end_year: int  # ... to Jan 1 of end_year (the period's end, as for a DEM date)
+    source: str
 
 
 SUGIYAMA_2013 = ("Sugiyama et al. (2013), Annals of Glaciology 54(64), doi:10.3189/2013AoG64A111: "
@@ -109,4 +122,62 @@ YALA_YEARLY_MASS_BALANCE: dict[int, tuple[float, float]] = {
     2015: (-1.18, 0.26),
     2016: (-0.61, 0.23),
     2017: (-1.54, 0.20),
+}
+
+
+# ---------------------------------------------------------------- Rikha Samba (Hidden Valley, Mustang)
+
+HUGONNET_2021 = ("Hugonnet et al. (2021), Nature 592, 726-731, doi:10.1038/s41586-021-03436-z: glacier-wide mass "
+                 "balance of RGI60-15.04847 from repeat satellite DEMs, 2000-2020 (91 % of the area measured)")
+GURUNG_2023 = ("Gurung et al. (2023), Journal of Glaciology 69(276), 723-736, doi:10.1017/jog.2022.93: "
+               "ICIMOD stake measurements and Landsat outline")
+GILBERT_2020 = ("Gilbert et al. (2020), The Cryosphere 14, 1273-1288, doi:10.5194/tc-14-1273-2020: "
+                "ground-penetrating radar survey 2015")
+
+# Tuning target: Rikha Samba has no repeat DEMs that HimSim can use (SRTM minus Copernicus is not reliable here).
+RIKHA_SAMBA_TARGET = MassBalanceTarget(-0.44, 0.14, 2000, 2020, HUGONNET_2021)
+
+RIKHA_SAMBA_MEASUREMENTS: tuple[Measurement, ...] = (
+    Measurement(
+        "How thick was the ice at its thickest, measured with radar in 2015?", "max_thickness", 178.0, "m",
+        GILBERT_2020 + " (also in " + STUMM_2021.split(":")[0] + ")",
+        params=(("year", 2015),), uncertainty=2.0,
+        why_off="The model has no radar map of the bed. It estimates the starting thickness from the surface slope, "
+                "so its deepest point can be in the wrong place or have the wrong depth.",
+    ),
+    Measurement(
+        "Average yearly mass balance 2011–2017", "mass_balance", -0.39, "m w.e./yr", STUMM_2021,
+        params=(("first", 2012), ("last", 2017)), uncertainty=0.32,
+        # Autumn-to-autumn hydrological years 2011/12-2016/17 ≈ model calendar years 2012-2017.
+        # Inside the 2000-2020 tuning period, so only partly independent.
+    ),
+    Measurement(
+        "Average snowline (ELA) 2011–2017", "ela", 5798.0, "m", STUMM_2021,
+        params=(("first", 2012), ("last", 2017)), low=5724.0, high=5872.0,
+        shown_as="between 5724 and 5872 m",
+    ),
+    Measurement(
+        "Average snowline (ELA) 2011–2021", "ela", 5829.0, "m", GURUNG_2023,
+        params=(("first", 2012), ("last", 2021)), uncertainty=54.0,
+    ),
+    Measurement(
+        "Glacier area in 2020 (satellite image)", "area", 5.62, "km²", GURUNG_2023,
+        params=(("year", 2020),),
+        why_off="The model starts from the 2000 inventory outline (6.50 km²), which includes steep snowy slopes "
+                "that the stake team's maps leave out (they give 5.7 km²), and it counts any ice thicker than 1 m "
+                "as glacier.",
+    ),
+)
+
+# Yearly glacier-wide mass balance (m w.e.) with uncertainty, keyed by the calendar year in which each
+# autumn-to-autumn hydrological year ends. 2012-2017: Stumm et al. (2021); 2018-2019: Gurung et al. (2023).
+RIKHA_SAMBA_YEARLY_MASS_BALANCE: dict[int, tuple[float, float]] = {
+    2012: (-0.72, 0.34),
+    2013: (0.12, 0.32),
+    2014: (-0.55, 0.34),
+    2015: (-0.63, 0.35),
+    2016: (-0.33, 0.27),
+    2017: (-0.23, 0.31),
+    2018: (-0.38, 0.26),
+    2019: (-0.26, 0.32),
 }

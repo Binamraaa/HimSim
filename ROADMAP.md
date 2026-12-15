@@ -65,13 +65,25 @@ the outcome with the science explained. Learning comes first, and **the data alw
 - [x] Rikha Samba domain (Nov 2026): RGI60-15.04847 outline on the SRTM 2000 surface reproduces RGI area 6.50 km²
       and 5370–6502 m (RGI 5380–6513). On rock SRTM sits ~4 m below Copernicus; SRTM's C-band radar also sinks into
       snow and firn, so SRTM − Copernicus is not usable as a thinning check without corrections.
-- [ ] Rikha Samba climate: a cited precipitation reference for the Mustang rain shadow and a temperature record
+- [x] Rikha Samba climate: a cited precipitation reference for the Mustang rain shadow and a temperature record
       (ICIMOD AWS RDS.26858); then calibration to Hugonnet 2000–2020 and the reality check (stakes, GPR 2015).
       RDS.26858 download (10 Nov 2026) holds only the station sheet, no data file (`info.xml` lists one file).
       Sheet + metadata: 28.7991 N 83.51449 E (no elevation given; Copernicus 5319 m, rock, ~1 km E of the glacier,
       inside the model domain), record 2012-10-14 → 2014-12-31, CC BY 4.0, contact Joseph Shea (ICIMOD). T/RH,
       wind and pyranometer Oct 2012 – May 2015; "errors in pluvio precipitation record (cause unknown)", bucket
       content unusable for hourly totals; snow depth "treated cautiously". Hourly data must be requested from ICIMOD.
+- [x] Rikha Samba climate and tuning (Dec 2026, code; numbers come from the first run of
+      `scripts/fetch_hidden_valley_climate.py` + `scripts/rikha_samba_check.py`): `himsim/climate/hidden_valley.py`,
+      ERA5-Land temperature at 5310 m (station height, Gurung et al. 2023) with Langtang's monthly lapse rates (Gurung
+      et al. 2023 did the same), ERA5 precipitation scaled to the 450 mm of Oct 1998 – Sep 1999 (Fujita et al. 2001, via
+      Gurung et al. 2023); `precipitation_cross_checks` sets it beside Gilbert et al. (2020) 370 mm/yr and ERA5-Land × 0.24
+      (Gurung et al. 2023, Table S1). Tuned to Hugonnet −0.44 ± 0.14 m w.e./yr (`GlacierSite.calibration_target`;
+      `dem_changes_usable=False` drops the SRTM − Copernicus rows). Reality check: radar max thickness 178 ± 2 m (2015),
+      stakes 2011–2017, ELA 2011–2017 and 2011–2021, area 2020, yearly balance 2012–2019.
+- [ ] Rikha Samba data still to get: AWS hourly data (request to ICIMOD, RDS.26858) to correct temperature and
+      lapse rate; ICIMOD's mass balance dataset (rds.icimod.org, sign-in) for per-band stake balances; raw GPR 2015
+      (RDS.36030) for a bed map; Fujita et al. (2001) itself to confirm the 450 mm and its gauge. Then add Rikha Samba
+      to the website and lab glacier picker.
 - [ ] Candidate glaciers with field data: Rikha Samba, Mera, Pokalde, AX010, Changri Nup, Lirung, Langtang.
       Debris-covered (Lirung, Langtang) and lake-calving glaciers need new physics; clean-ice benchmark glaciers first.
       Feasibility check (2 Nov 2026):
