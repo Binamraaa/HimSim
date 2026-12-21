@@ -48,6 +48,19 @@ gaps", and the weakest part is precipitation.
 - ICIMOD's stake data by elevation (ICIMOD Regional Database, sign-in) to check melt going down the glacier.
 - The raw 2015 radar files (ICIMOD, doi:10.26066/RDS.36030) to replace the estimated bed with a measured one.
 
+### Data that exists for these gaps (searched 21 Dec 2026)
+
+- **Independent thinning maps (fixes the warming check):** NASA/NSIDC *High Mountain Asia Gridded Glacier Thickness
+  Change from Multi-Sensor DEMs* v1 (doi:10.5067/GGGSQ06ZR0R8; KH-9 Hexagon and ASTER, 30 m, 1975–2000 for ~650 and
+  2000–2016 for ~1,040 Himalayan glaciers; Maurer et al. 2019). Free with a NASA Earthdata account. Thinning by
+  height band over 1975–2000 would test the model's warming response without touching the 2000–2020 tuning.
+- **Longer precipitation pattern:** the High Asia Refined analysis (HAR, TU Berlin; v1 2001–2014, 10 km, free
+  download) and NASA/NSIDC *High Mountain Asia 1 km 6-hourly Downscaled Meteorological Data 2003 to 2018* (Earthdata
+  account). Both give many years at the glacier instead of one, though their level still needs a gauge.
+- **Long gauge records:** DHM stations in Mustang (Jomsom, Marpha and others in the Kali Gandaki valley) through
+  DHM's data request form and fee (dhm.gov.np, Request data). They sit 2,500–3,000 m lower and about 25 km east,
+  so they would set the year-to-year pattern, not the glacier's level.
+
 ## References
 
 - Fujita, K., Nakawo, M., Fujii, Y. and Paudyal, P. (1997). Changes in glaciers in Hidden Valley, Mukut Himal,
