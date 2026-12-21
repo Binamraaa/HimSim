@@ -17,7 +17,8 @@ from himsim.climate.hidden_valley import precipitation_cross_checks  # noqa: E40
 from himsim.glacier.climate import ClimateParams  # noqa: E402
 from himsim.glacier.history import prepare_history, site_record  # noqa: E402
 from himsim.glacier.sites import SITES, prepare_site  # noqa: E402
-from himsim.glacier.validation import reality_check, yearly_mass_balance  # noqa: E402
+from himsim.glacier.validation import (load_thinning_maps, reality_check, thinning_map_bands,  # noqa: E402
+                                      thinning_map_checks, yearly_mass_balance)
 
 pd.set_option("display.width", 160, "display.max_colwidth", 60)
 site = SITES["Rikha Samba"]
@@ -35,3 +36,15 @@ print("\nReality check (field data the model was not tuned to):")
 print(reality_check(data, hist)[["question", "measured", "model", "grade"]].to_string(index=False))
 print("\nYear by year mass balance (m w.e.), stakes vs model:")
 print(yearly_mass_balance(hist, dict(site.yearly_mass_balance)).to_string(index=False, float_format="%.2f"))
+
+maps = load_thinning_maps(data)
+if maps:
+    print("\nSatellite thinning maps (Maurer et al. 2019), glacier-wide lowering in m/yr (negative = thinning):")
+    print(thinning_map_checks(data, hist, record, maps)[["period", "observed_m_per_yr", "modeled_m_per_yr", "how"]]
+          .to_string(index=False, float_format="%.2f"))
+    for period, rate in maps.items():
+        if period[0] >= site.start_year:
+            print(f"\nWhere it thinned, {period[0]}-{period[1]}, by height band (m/yr):")
+            print(thinning_map_bands(data, hist, period, rate).to_string(index=False, float_format="%.2f"))
+else:
+    print("\nNo satellite thinning maps yet: see docs/rikha_samba.md, 'NASA thinning maps: download steps'.")

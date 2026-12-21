@@ -75,3 +75,35 @@ def test_rikha_samba_tuned_to_satellite_mass_balance():
     assert "geodetic" not in set(rc["kind"])  # no SRTM-minus-Copernicus thinning rows
     assert len(rc) == len(RIKHA_SAMBA_MEASUREMENTS)
     assert len(yearly_mass_balance(hist, RIKHA_SAMBA_YEARLY_MASS_BALANCE)) == 8
+
+
+def test_thinning_maps_load_onto_the_model_grid(tmp_path, monkeypatch):
+    """The NASA/NSIDC thinning-rate GeoTIFFs (lat/lon) land on the model grid in m/yr; a total-change file is refused."""
+    from types import SimpleNamespace
+
+    rasterio = pytest.importorskip("rasterio")
+    from himsim.glacier import sites
+    from himsim.glacier.validation import load_thinning_maps
+    from himsim.grid import Grid
+
+    monkeypatch.setattr(sites, "DATA_ROOT", tmp_path)
+    grid = Grid.from_bounds(739000.0, 3186500.0, 746500.0, 3195500.0, dx=100.0, crs="EPSG:32644")
+    site = SimpleNamespace(thinning_maps=(((2000, 2016), "rikha_samba/hma_dh_2000_2016.tif"),))
+    data = SimpleNamespace(site=site, grid=grid, mask=np.ones(grid.shape, dtype=bool))
+    assert load_thinning_maps(data) == {}  # nothing downloaded yet
+
+    (tmp_path / "rikha_samba").mkdir()
+
+    def write(value):
+        n, res = 400, 0.0003
+        transform = rasterio.transform.from_origin(83.44, 28.78 + res * n, res, res)
+        with rasterio.open(tmp_path / site.thinning_maps[0][1], "w", driver="GTiff", height=n, width=n, count=1,
+                           dtype="float32", crs="EPSG:4326", transform=transform, nodata=-9999) as dst:
+            dst.write(np.full((n, n), value, dtype="float32"), 1)
+
+    write(-0.5)
+    rate = load_thinning_maps(data)[(2000, 2016)]
+    assert np.nanmean(rate) == pytest.approx(-0.5, abs=1e-4) and np.isfinite(rate).mean() > 0.9
+    write(-8.0 * 16)  # total change over 16 years, not a rate
+    with pytest.raises(ValueError):
+        load_thinning_maps(data)

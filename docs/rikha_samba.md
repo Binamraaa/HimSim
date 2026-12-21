@@ -61,6 +61,24 @@ gaps", and the weakest part is precipitation.
   DHM's data request form and fee (dhm.gov.np, Request data). They sit 2,500–3,000 m lower and about 25 km east,
   so they would set the year-to-year pattern, not the glacier's level.
 
+### NASA thinning maps: download steps
+
+HimSim reads them when they are on disk (`validation.thinning_map_checks`, printed by `scripts/rikha_samba_check.py`):
+1975–2000 is checked by feeding that period's weather to the tuned model (a test of its warming response that the
+2000–2020 tuning never saw), and 2000–2016 against the history run, glacier-wide and by height band.
+
+1. Make a free NASA Earthdata account (the *Log in* link on any NSIDC data page).
+2. Open the NSIDC data access tool for HMA_Glacier_dH v1:
+   https://nsidc.org/data/data-access-tool/HMA_Glacier_dH/versions/1/
+3. Filter by area: a box from 28.78 to 28.88 N and 83.45 to 83.55 E covers Rikha Samba.
+4. Download the GeoTIFF of thickness-change **rate** (m/yr) for each period, 1975–2000 and 2000–2016, not the
+   uncertainty file. Check the user guide (PDF on the same page) that the values are per year; HimSim refuses a file
+   whose glacier median is over 10 m, which would mean a total change. The 1975–2000 set covers ~650 of the
+   ~1,040 glaciers, so Rikha Samba may only be in the 2000–2016 one.
+5. Save them as `DEM_and_ortho/DEM_and_ortho/rikha_samba/hma_dh_1975_2000.tif` and `.../hma_dh_2000_2016.tif`
+   (or in `rikha_samba/` under the folder that `HIMSIM_DATA` points to). They are git-ignored there; don't commit them.
+6. Run `python scripts/rikha_samba_check.py`.
+
 ## References
 
 - Fujita, K., Nakawo, M., Fujii, Y. and Paudyal, P. (1997). Changes in glaciers in Hidden Valley, Mukut Himal,
@@ -86,6 +104,10 @@ gaps", and the weakest part is precipitation.
   doi:10.26066/RDS.26858, CC BY 4.0 (station location; the public download holds the station sheet only, no data)
 - ICIMOD. Raw GPR data of Rikha Samba Glacier, 2015. Regional Database System, doi:10.26066/RDS.36030, CC BY 4.0
   (not yet used)
+- Maurer, J. M., Schaefer, J. M., Rupper, S. and Corley, A. (2019). Acceleration of ice loss across the Himalayas
+  over the past 40 years. *Science Advances* 5(6), eaav7266. doi:10.1126/sciadv.aav7266. Data: NASA NSIDC
+  *High Mountain Asia Gridded Glacier Thickness Change from Multi-Sensor DEMs* v1, doi:10.5067/GGGSQ06ZR0R8
+  (thinning maps, 1975–2000 and 2000–2016)
 - RGI Consortium (2017). Randolph Glacier Inventory 6.0, RGI60-15.04847. doi:10.7265/N5-RGI-60
 - Weather: ERA5 (Hersbach et al. 2020) and ERA5-Land (Muñoz-Sabater et al. 2021), Copernicus Climate Change
   Service, via Open-Meteo (CC BY 4.0). Cooling with height from the Kyanjing and Yala Base Camp stations

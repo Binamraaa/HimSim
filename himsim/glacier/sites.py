@@ -49,6 +49,9 @@ class GlacierSite:
     # differenced reliably names a satellite mass balance instead and sets ``dem_changes_usable`` to False.
     calibration_target: MassBalanceTarget | None = None
     dem_changes_usable: bool = True
+    # Satellite thinning-rate maps (m of surface change per year), (first, last) year -> file in DATA_ROOT.
+    # Checked by ``validation.thinning_map_checks`` when the files are present; never redistributed.
+    thinning_maps: tuple[tuple[tuple[int, int], str], ...] = ()
 
     def path(self, year: int) -> Path:
         return DATA_ROOT / self.dems[year]
@@ -108,6 +111,10 @@ RIKHA_SAMBA = GlacierSite(
     # thinning rate here, so the model is tuned to the satellite mass balance of Hugonnet et al. (2021).
     calibration_target=RIKHA_SAMBA_TARGET,
     dem_changes_usable=False,
+    # NASA/NSIDC HMA_Glacier_dH v1 (Maurer et al. 2019, doi:10.5067/GGGSQ06ZR0R8), KH-9 Hexagon and ASTER, 30 m.
+    # Free with a NASA Earthdata account; download steps in docs/rikha_samba.md. Saved under these names.
+    thinning_maps=(((1975, 2000), "rikha_samba/hma_dh_1975_2000.tif"),
+                   ((2000, 2016), "rikha_samba/hma_dh_2000_2016.tif")),
 )
 
 SITES: dict[str, GlacierSite] = {YALA.name: YALA, RIKHA_SAMBA.name: RIKHA_SAMBA}
