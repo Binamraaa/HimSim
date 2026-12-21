@@ -67,17 +67,22 @@ HimSim reads them when they are on disk (`validation.thinning_map_checks`, print
 1975–2000 is checked by feeding that period's weather to the tuned model (a test of its warming response that the
 2000–2020 tuning never saw), and 2000–2016 against the history run, glacier-wide and by height band.
 
+Rikha Samba is glacier **RGI60-15.04847**, so its files carry **15.04847** in the name, with the period, e.g.
+`HMA_Glacier_dH_2000_2016_..._15.04847....nc` and the same with `1975_2000`. (File naming as seen in the NSIDC
+tool, 21 Dec 2026; the script below does not depend on it.)
+
 1. Make a free NASA Earthdata account (the *Log in* link on any NSIDC data page).
-2. Open the NSIDC data access tool for HMA_Glacier_dH v1:
-   https://nsidc.org/data/data-access-tool/HMA_Glacier_dH/versions/1/
-3. Filter by area: a box from 28.78 to 28.88 N and 83.45 to 83.55 E covers Rikha Samba.
-4. Download the GeoTIFF of thickness-change **rate** (m/yr) for each period, 1975–2000 and 2000–2016, not the
-   uncertainty file. Check the user guide (PDF on the same page) that the values are per year; HimSim refuses a file
-   whose glacier median is over 10 m, which would mean a total change. The 1975–2000 set covers ~650 of the
-   ~1,040 glaciers, so Rikha Samba may only be in the 2000–2016 one.
-5. Save them as `DEM_and_ortho/DEM_and_ortho/rikha_samba/hma_dh_1975_2000.tif` and `.../hma_dh_2000_2016.tif`
-   (or in `rikha_samba/` under the folder that `HIMSIM_DATA` points to). They are git-ignored there; don't commit them.
-6. Run `python scripts/rikha_samba_check.py`.
+2. Either download the two files from the NSIDC data access tool
+   (https://nsidc.org/data/data-access-tool/HMA_Glacier_dH/versions/1/; filter to 28.78–28.88 N, 83.45–83.55 E, and
+   pick the names with 15.04847) into one folder, or let the script fetch them: `pip install earthaccess`.
+3. Extract them into the files HimSim reads:
+   `python scripts/fetch_rikha_samba_thinning.py --folder "<the folder>"`, or `... --download`. It keeps files that
+   cover Rikha Samba (preferring 15.04847), picks the thickness-change variable rather than the uncertainty, and
+   writes `rikha_samba/hma_dh_1975_2000.tif` and `hma_dh_2000_2016.tif` in the data folder (git-ignored). The
+   1975–2000 set covers ~650 of the ~1,040 glaciers, so Rikha Samba may only have 2000–2016.
+4. Check the printed median is a small negative number per year (the NSIDC user guide gives the units); HimSim
+   refuses a glacier median over 10, which would mean a total change.
+5. Run `python scripts/rikha_samba_check.py`.
 
 ## References
 

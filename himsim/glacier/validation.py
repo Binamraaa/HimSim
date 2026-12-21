@@ -179,6 +179,23 @@ MAURER_2019 = ("Maurer et al. (2019), Science Advances 5(6), eaav7266, doi:10.11
                "HMA_Glacier_dH v1, doi:10.5067/GGGSQ06ZR0R8 (KH-9 Hexagon and ASTER DEMs)")
 
 
+def _raster_layer(path) -> str:
+    """A GeoTIFF as is; for a NetCDF file, its thickness-change variable (not the uncertainty)."""
+    import re
+
+    import rasterio
+
+    with rasterio.open(path) as src:
+        subs = list(src.subdatasets)
+    if not subs:
+        return str(path)
+    keep = [s for s in subs if re.search(r"dh|dz|thick|rate|change|elev", s.rsplit(":", 1)[-1], re.I)
+            and not re.search(r"err|sig|unc|std|count|nobs|time|mask", s.rsplit(":", 1)[-1], re.I)]
+    if not keep:
+        raise ValueError(f"{path}: no thickness-change variable in {[s.rsplit(':', 1)[-1] for s in subs]}")
+    return keep[0]
+
+
 def load_thinning_maps(data: SiteData) -> dict[tuple[int, int], np.ndarray]:
     """The site's satellite thinning-rate maps on the model grid (m/yr), for the files that are on disk."""
     from himsim.glacier.sites import DATA_ROOT
@@ -188,7 +205,7 @@ def load_thinning_maps(data: SiteData) -> dict[tuple[int, int], np.ndarray]:
     for period, name in data.site.thinning_maps:
         path = DATA_ROOT / name
         if path.is_file():
-            rate = read_on_grid(path, data.grid)
+            rate = read_on_grid(_raster_layer(path), data.grid)
             valid = data.mask & np.isfinite(rate)
             if valid.any() and abs(float(np.median(rate[valid]))) > 10:
                 raise ValueError(f"{path.name}: median {np.median(rate[valid]):.1f} per year over the glacier; expected a "
