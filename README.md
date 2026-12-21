@@ -197,6 +197,12 @@ share its source under the same licence. The data listed below keep their own li
   Mapzen/Tilezen terrain tiles on AWS Open Data.
 - Field measurements: Sugiyama et al. (2013), doi:10.3189/2013AoG64A111 (radar thickness, volume);
   Stumm et al. (2021), doi:10.5194/essd-13-3791-2021 (ICIMOD stake mass balance 2011–2017).
+- Rikha Samba: field data from Fujita et al. (1997), doi:10.3189/S002214300003519X; Fujita et al. (2001),
+  Bull. Glaciol. Res. 18, 31–35 (precipitation 1998/99); Gilbert et al. (2020), doi:10.5194/tc-14-1273-2020 (radar
+  thickness 2015); Stumm et al. (2021), doi:10.5194/essd-13-3791-2021 and Gurung et al. (2023),
+  doi:10.1017/jog.2022.93 (stake mass balance, snowline, area); tuned to Hugonnet et al. (2021),
+  doi:10.1038/s41586-021-03436-z. Full references and how close the model comes:
+  [docs/rikha_samba.md](docs/rikha_samba.md).
 - Climate: ERA5 (Hersbach et al. 2020) and ERA5-Land (Muñoz-Sabater et al. 2021), Copernicus Climate Change Service,
   via Open-Meteo (CC BY 4.0); precipitation scaled to the Kyanjin gauge (Immerzeel et al. 2014; Steiner et al. 2021).
 - Weather stations (ICIMOD, Langtang): *Meteorological data from Kyanging automatic weather station* (2016),
