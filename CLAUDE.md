@@ -253,7 +253,11 @@ Yala tests are skipped when DEMs are absent.
   relative to *today*; never label local warming with global targets (e.g. "Paris").
 - **Figures:** `viz.py`. `CATEGORICAL` in fixed slot order per scenario (never cycled; the app caps kept runs at 7);
   `INK` for the modelled past and the "today's climate" baseline; the Streamlit lab's 3D view uses `glacier_animation` (Play + slider); the website's 3D view is three.js
-  (`web/static/glacier3d.js`, fed by `glacier_scene`: plain numbers, only the look is stylised);
+  (`web/static/glacier3d.js`, fed by `glacier_scene`: plain numbers, only the look is stylised). It is true scale (no
+  vertical stretch); off the ice it adds Copernicus GLO-30 detail (`core.display_relief`, zero at model grid points,
+  kept in the bundle); snow patches are a GPU shader around the model's snowline (mean-free offsets, labelled "for
+  looks"); ground = `scripts/fetch_ground_colours.py` (median of autumn Sentinel-2 scenes). Check that no overlay chips overlap at
+  1280/768/600/390/360/320 px after changing its overlay;
   `ICE_RAMP` thickness; `DH_DIVERGING` (red = thinning); neutral greys for terrain; never dual y-axes.
 
 ## Licence

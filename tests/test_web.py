@@ -109,7 +109,7 @@ def test_deploy_bundle_round_trip(tmp_path, monkeypatch):
         assert len(flat) < 2000 and set(built.stations) == {"bias", "base_camp", "on_ice_colder"}
 
     original = core.reality()
-    monkeypatch.setattr(core, "_model", loaded)
+    monkeypatch.setitem(core._models, core.DEFAULT_GLACIER, loaded)
     monkeypatch.setattr(core, "_stations", lambda: {})  # as on a host without the ICIMOD files
     from_bundle = core.reality()
     if built.stations:

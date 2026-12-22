@@ -164,6 +164,7 @@ class Model:
     hist: HistoryRun
     stations: dict | None = None  # station-check statistics (from a deploy bundle); None = read the station files
     slug: str = DEFAULT_GLACIER  # which entry of GLACIERS (old Yala bundles predate this field)
+    relief: dict | None = None  # finer terrain for the 3D view only (display_relief); never used by the model
 
     @property
     def glacier(self) -> Glacier:
@@ -201,7 +202,72 @@ def build_model(with_station_summary: bool = False, slug: str = DEFAULT_GLACIER)
     hist = prepare_history(data, record, FlowParams(), base)
     stations = (station_summary(hist, record, _stations()) if g.station_story and with_station_summary and _stations()
                 else None)
-    return Model(data, record, period, hist, stations, slug=g.slug)
+    return Model(data, record, period, hist, stations, slug=g.slug, relief=display_relief(data))
+
+
+# ---------------------------------------------------------------- finer terrain for the 3D view (looks only)
+RELIEF_DX_M = 30.0  # Copernicus GLO-30's own spacing: the finest open DEM that covers every glacier here
+RELIEF_SOURCE = "Copernicus DEM GLO-30"
+
+
+def display_relief(data: SiteData) -> dict | None:
+    """Copernicus GLO-30 heights on a grid ``R`` times finer than the model grid, for the 3D view only.
+
+    The model works on its own grid (50 m for Yala, 150 m for Rikha Samba), which rounds off ridges and gullies
+    narrower than a few cells. The 3D view adds back only the *fine detail* of this 30 m map (see ``_scene_relief``),
+    so the model's heights at its own grid points, its bed, its ice and its outline are all unchanged. Node (I, J) of
+    the fine grid sits at model-cell coordinate (I / R, J / R), counted from the first cell centre, the same way the
+    3D view interpolates the model grid. Needs internet the first time (cached in data/cache); None if unavailable.
+    """
+    from himsim.dem import read_copernicus
+    from himsim.grid import Grid
+
+    g = data.grid
+    r = max(1, int(round(g.dx / RELIEF_DX_M)))
+    fdx = g.dx / r
+    fine = Grid(xmin=g.xmin + g.dx / 2 - fdx / 2, ymax=g.ymax - g.dx / 2 + fdx / 2, dx=fdx,
+                nx=(g.nx - 1) * r + 1, ny=(g.ny - 1) * r + 1, crs=g.crs)
+    try:
+        heights = read_copernicus(fine)
+    except Exception as exc:  # no internet and nothing cached: the 3D view falls back to the model grid
+        log.warning("No finer terrain for the 3D view (%s): %s", type(exc).__name__, exc)
+        return None
+    return {"r": r, "dx": fdx, "heights": heights.astype(np.float32), "source": RELIEF_SOURCE}
+
+
+def _catmull_rom_up(a: np.ndarray, per: int) -> np.ndarray:
+    """Upsample ``a`` (ny, nx) to ((ny-1)*per+1, (nx-1)*per+1) with the same clamped Catmull-Rom spline that
+    glacier3d.js uses to smooth the model grid, so the two agree exactly at the model's grid points."""
+    def along(arr: np.ndarray, axis: int) -> np.ndarray:
+        n = arr.shape[axis]
+        pos = np.arange((n - 1) * per + 1) / per
+        i = np.minimum(np.floor(pos).astype(int), n - 1)
+        t = pos - i
+        take = lambda k: np.take(arr, np.clip(i + k, 0, n - 1), axis=axis)  # noqa: E731
+        p0, p1, p2, p3 = take(-1), take(0), take(1), take(2)
+        shape = [1] * arr.ndim
+        shape[axis] = len(t)
+        t = t.reshape(shape)
+        return p1 + 0.5 * t * (p2 - p0 + t * (2 * p0 - 5 * p1 + 4 * p2 - p3 + t * (3 * (p1 - p2) + p3 - p0)))
+    return along(along(a, 0), 1)
+
+
+def _scene_relief(relief: dict, crop: dict, nx: int, ny: int, max_per: int = 6) -> dict:
+    """The fine terrain *detail* for one 3D scene: Copernicus minus its own smoothed version at the scene's grid
+    points, so adding it changes nothing at those points (the model's heights) and only restores what lies between.
+    ``per`` = detail samples per scene cell; whole metres."""
+    r0, c0, step = crop["row0"], crop["col0"], crop["step"]
+    p = step * relief["r"]  # fine samples per scene cell
+    q = next(d for d in range(1, p + 1) if p % d == 0 and p // d <= max_per)  # thin out if that is very fine
+    per = p // q
+    h = relief["heights"]
+    rows = r0 * relief["r"] + q * np.arange((ny - 1) * per + 1)
+    cols = c0 * relief["r"] + q * np.arange((nx - 1) * per + 1)
+    sub = h[np.ix_(rows, cols)].astype(float)
+    sub = np.where(np.isfinite(sub), sub, np.nanmean(sub))
+    detail = sub - _catmull_rom_up(sub[::per, ::per], per)
+    return {"per": int(per), "nx": int(len(cols)), "ny": int(len(rows)), "dx": float(relief["dx"] * q),
+            "detail": np.round(detail).astype(int).ravel().tolist(), "source": relief["source"]}
 
 
 def model(slug: str | None = None) -> Model:
@@ -215,7 +281,8 @@ def model(slug: str | None = None) -> Model:
 
                 m = bundle.load(path)
                 if getattr(m, "slug", DEFAULT_GLACIER) != g.slug:
-                    m = Model(m.data, m.record, m.period, m.hist, m.stations, slug=g.slug)
+                    m = Model(m.data, m.record, m.period, m.hist, m.stations, slug=g.slug,
+                              relief=getattr(m, "relief", None))
                 _models[g.slug] = m
                 log.info("Loaded %s from %s", g.name, path)
             else:
@@ -367,6 +434,9 @@ def _scene(m: Model, frames: list, run, first_year: int) -> dict:
     scene["kind"] = "glacier3d"
     scene["slug"] = m.glacier.slug
     scene["ground"] = m.glacier.ground
+    relief = getattr(m, "relief", None)  # bundles built before the finer terrain have none
+    if relief is not None:
+        scene["relief"] = _scene_relief(relief, scene["crop"], scene["nx"], scene["ny"])
     return scene
 
 

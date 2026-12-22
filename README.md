@@ -226,8 +226,12 @@ share its source under the same licence. The data listed below keep their own li
   J. Glaciol. 44(147), 231–238, doi:10.1017/S0022143000002574.
 - In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT); [three.js](https://threejs.org) (MIT) for the 3D glacier, bundled in `web/static/vendor/`.
 - 3D ground colours: Copernicus Sentinel-2 true-colour pictures (free and open, "Contains modified Copernicus Sentinel
-  data"), saved by `python scripts/fetch_ground_colours.py` into `web/static/ground/`. Without them the 3D view uses
-  natural colours for each region (`ground` in `web/core.py`).
+  data"): the per-pixel median of up to 12 clear October-November pictures from 2019-2024, with cloud, shadow and
+  snow hidden (Sentinel-2 scene classification plus a brightness test). Saved by `python scripts/fetch_ground_colours.py`
+  into `web/static/ground/`. Without them the 3D view uses natural colours for each region (`ground` in `web/core.py`).
+- 3D relief: the fine detail of the ground around the ice comes from Copernicus GLO-30 (credit above), added to the
+  model's own heights for the picture only (`display_relief` in `web/core.py`). The snow patches, rock grain and light
+  in the 3D view are drawn for looks; the ice, its thickness and the snowline height are the model's.
 
 ## Acknowledgements
 

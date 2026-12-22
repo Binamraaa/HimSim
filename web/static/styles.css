@@ -562,7 +562,26 @@ body.no-scroll { overflow: hidden; }
 .data-note h3 { color: #8a5a12; display: flex; align-items: center; gap: 8px; }
 .data-note p + p { margin-top: 8px; }
 .data-note a { color: #8a5a12; font-weight: 600; }
+@media (max-width: 860px) {
+  /* tablets and phones: two rows, so nothing is squeezed or hidden under the glacier picker.
+     Row 1: logo, glacier, guide. Row 2: the four steps, full width (the page you are on keeps its name). */
+  .topbar-inner { flex-wrap: wrap; row-gap: 6px; padding-bottom: 6px; }
+  .brand { order: 1; }
+  .glacier-pick { order: 2; margin-left: auto; min-width: 0; }
+  .guide-menu-wrap { order: 3; }
+  .steps { order: 4; flex: 1 0 100%; margin: 0 -4px; justify-content: space-between; }
+  .steps a[aria-current="page"] .txt { display: inline; }
+}
 @media (max-width: 560px) {
+  .topbar-inner { padding: 8px 16px 6px; }
   .glacier-pick { padding: 3px 4px 3px 8px; }
-  .glacier-pick select { max-width: 112px; font-size: .84rem; }
+  .glacier-pick select { max-width: calc(100vw - 150px); font-size: .86rem; }
+  .guide-menu { position: absolute; left: auto; right: 0; top: calc(100% + 8px); width: min(290px, calc(100vw - 32px)); }
+}
+@media (max-width: 400px) {
+  .topbar-inner { column-gap: 8px; }
+  .steps a { padding: 6px 7px; gap: 5px; font-size: .88rem; }
+}
+@media (max-width: 359px) {
+  .guide-badge { display: none; } /* missions done: still shown in the guide menu */
 }
