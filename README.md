@@ -32,6 +32,11 @@ years. HimSim lets a student:
    stakes, satellite images) it never saw; the other two test whether it gets the *timing* of that drop right. The
    site shows the misses and explains them.
 
+A glacier picker at the top switches every page between **Yala** (the default) and **Rikha Samba** in Mustang's
+rain shadow. Rikha Samba runs on much sparser open data than Yala, and the site says so gently, with a link to
+[how close its model comes](docs/rikha_samba.md). Adding a glacier is one `GlacierSite` in
+`himsim/glacier/sites.py`, a climate record, and one `Glacier` entry in `web/core.py`.
+
 A three-card welcome tour, a **?** on every chart and control, and 12 "Try this" missions (each with a *Show me
 where* button, ticking themselves off as students work) turn it into a lesson rather than a dashboard.
 No sign-up, no server: the Python model runs inside the browser.
@@ -149,6 +154,9 @@ run.to_frame().to_csv("my_scenario.csv")
 
 `scripts/build_static.py` builds a static site: the page, the `himsim` package, a small deploy bundle (the 50 m
 model glacier derived from the survey DEMs, plus weather-station *statistics*, never raw data) and pinned wheels.
+`python -m web.bundle` also writes `rikha_samba_bundle.pkl.gz` beside Yala's when
+`himsim/climate/data/hidden_valley_monthly.csv` exists (`python scripts/fetch_hidden_valley_climate.py`); without it
+the picker shows Rikha Samba greyed out.
 Any static host can serve it. The live site is the `gh-pages` branch. `scripts/build_space.py` builds the same app
 as a Docker server (FastAPI) instead.
 

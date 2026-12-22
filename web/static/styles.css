@@ -544,3 +544,25 @@ body.no-scroll { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .guide-pop, .discovery, .tour-backdrop, .mission-status .dot { animation: none; }
 }
+
+/* ---------- glacier picker and the open-data note */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
+.glacier-pick {
+  flex: none; display: flex; align-items: center; gap: 6px; border: 1.5px solid var(--line); background: var(--surface);
+  border-radius: 999px; padding: 4px 6px 4px 10px; color: var(--primary); cursor: pointer; transition: border-color .15s;
+}
+.glacier-pick:hover, .glacier-pick:focus-within { border-color: var(--primary-2); }
+.glacier-pick svg { width: 18px; height: 18px; flex: none; }
+.glacier-pick select {
+  border: 0; background: transparent; font: 600 .9rem var(--font); color: var(--ink); cursor: pointer; padding: 2px 4px;
+  max-width: 190px;
+}
+.glacier-pick select:focus { outline: none; }
+.data-note { background: var(--warn-soft); border-left-color: var(--warn); margin: 0 0 20px; }
+.data-note h3 { color: #8a5a12; display: flex; align-items: center; gap: 8px; }
+.data-note p + p { margin-top: 8px; }
+.data-note a { color: #8a5a12; font-weight: 600; }
+@media (max-width: 560px) {
+  .glacier-pick { padding: 3px 4px 3px 8px; }
+  .glacier-pick select { max-width: 112px; font-size: .84rem; }
+}

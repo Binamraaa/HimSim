@@ -75,7 +75,9 @@
       l.scene = { ...l.scene, domain: { x: [0, 1], y: [0, 0.86] }, xaxis: bare(l.scene.xaxis), yaxis: bare(l.scene.yaxis),
                   zaxis: bare(l.scene.zaxis), ...(eye ? { camera: { ...l.scene.camera, eye: { x: eye.x * 0.88, y: eye.y * 0.88, z: eye.z * 0.88 } } } : {}) };
       figure.data = figure.data.map((t) => (t.type === "surface" && t.showscale !== false ? flatBar(t, { y: 0.99, yanchor: "top" }) : t));
-      if (l.updatemenus) l.updatemenus = l.updatemenus.map((u) => ({ ...u, x: 0, y: 0, yanchor: "top", pad: { r: 4, t: 10 } }));
+      if (l.updatemenus) l.updatemenus = l.updatemenus.map((u) => (u.name === "camera"
+        ? { ...u, x: 0.5, xanchor: "center", y: 1.0, yanchor: "top", font: { size: 11 } }
+        : { ...u, x: 0, y: 0, yanchor: "top", pad: { r: 4, t: 10 } }));
       if (l.sliders) l.sliders = l.sliders.map((s) => ({ ...s, x: 0.42, len: 0.58, y: 0, pad: { t: 8 } }));
       return;
     }
@@ -132,6 +134,30 @@
     buttons.forEach((b) => b.setAttribute("aria-selected", String(b.dataset[attr] === value)));
   }
 
+  // ------------------------------------------------------------ which glacier (transport.js adds it to every call)
+  function renderNote(el, note) {
+    if (!el) return;
+    if (!note) { el.hidden = true; return; }
+    el.innerHTML = `<h3><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7.5v6M12 16.5v.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>${esc(note.title)}</h3>
+      <p>${md(note.body)}</p>${note.link ? `<p><a href="${esc(note.link)}" target="_blank" rel="noopener">${esc(note.link_text || "Read more")}</a></p>` : ""}`;
+    el.hidden = false;
+  }
+
+  function setupGlacierPicker() {
+    const sel = $("#glacier-select");
+    if (!sel) return;
+    api("/api/glaciers").then((d) => {
+      const current = window.himsim.glacier();
+      const known = d.glaciers.find((g) => g.slug === current);
+      if (!known || !known.available) { // a link or an old choice for a glacier this site can't show
+        if (current !== d.default) { window.himsim.setGlacier(d.default); return; }
+      }
+      sel.innerHTML = d.glaciers.map((g) => `<option value="${esc(g.slug)}"${g.available ? "" : " disabled"}${g.slug === current ? " selected" : ""}>${esc(g.name)}${g.available ? "" : " (data not here yet)"}</option>`).join("");
+      sel.addEventListener("change", () => window.himsim.setGlacier(sel.value));
+    }).catch(failed("the list of glaciers"));
+  }
+  setupGlacierPicker();
+
   // ------------------------------------------------------------ shared overview (hero numbers, today's year)
   let overviewPromise;
   const overview = () => (overviewPromise ||= api("/api/overview").then((o) => { emit("overview", o); return o; }));
@@ -143,11 +169,15 @@
     meetLoaded = true;
     overview().then((o) => {
       const s = o.site;
+      $("#hero-name").textContent = s.name;
+      $("#nav-meet").textContent = `Meet ${s.short}`;
+      document.title = `HimSim · ${s.name}`;
+      renderNote($("#meet-note"), o.data_note);
       $("#hero-place").textContent = s.place;
-      $("#hero-lede").innerHTML = `A small glacier high in the Himalaya, between about <strong>${s.z_min.toLocaleString("en")} m and ${s.z_max.toLocaleString("en")} m</strong> above sea level. Scientists have measured it for over 40 years. Replay its real history, then choose the climate and see what happens.`;
+      $("#hero-lede").innerHTML = `A small glacier high in the Himalaya, between about <strong>${s.z_min.toLocaleString("en")} m and ${s.z_max.toLocaleString("en")} m</strong> above sea level. ${s.surveys.length ? "Scientists have measured it for over 40 years." : "Scientists have measured it on the ground since 2011."} Replay its history, then choose the climate and see what happens.`;
       $("#hero-badges").innerHTML = [
         `${s.z_min.toLocaleString("en")}–${s.z_max.toLocaleString("en")} m`,
-        `Surveys ${s.surveys.join(" · ")}`,
+        s.surveys.length ? `Surveys ${s.surveys.join(" · ")}` : `Starts from the ${s.start_year} satellite map`,
         `Weather from ${s.village}`,
       ].map((t) => `<span class="badge">${esc(t)}</span>`).join("");
       $("#hero-lost").textContent = `${o.lost_pct} %`;
@@ -155,7 +185,7 @@
       $("#past-3d-title").textContent = `Watch ${s.today - s.start_year} years go by`;
       $$(".today").forEach((el) => { el.textContent = s.today; });
       renderStats($("#meet-stats"), o.stats);
-      $("#how-know").innerHTML = `Scientists mapped the glacier's surface in <strong>${s.surveys.join(", ")}</strong>. The model starts from the ${s.start_year} map and is fed the <strong>weather of every year</strong> since, as reconstructed for ${esc(s.village)} village (see <a href="#learn">Learn more</a>).`;
+      $("#how-know").innerHTML = md(s.how_know).replace("Learn more", '<a href="#learn">Learn more</a>');
       $("#radar-note").innerHTML = o.radar.map((r) => `Green diamond: the ice volume measured with radar in ${r.year} (${r.measured_million_m3} million m³). The model never saw it; its own value for ${r.year} is ${r.model_million_m3} million m³.`).join(" ");
       return plot("past-volume", o.volume_figure, { height: 400 });
     }).catch(failed("the glacier"));
@@ -373,6 +403,7 @@
     if (trustLoaded) { resizePlots($("#page-trust")); return; }
     trustLoaded = true;
     api("/api/reality").then((d) => {
+      renderNote($("#trust-note"), d.data_note);
       $("#trust-intro").innerHTML = md(d.intro);
       $("#trust-score").innerHTML = Object.entries(GRADE).map(([g, [t, desc]]) => `
         <div class="score-tile ${g}"><span class="n">${d.counts[g]}</span><span><span class="t">${t}</span><br><span class="d">${desc}</span></span></div>`).join("");
@@ -390,8 +421,11 @@
       } else {
         $("#trust-yearly-card").hidden = true;
       }
-      plot("trust-bands", d.bands_figure, { height: 420, title: null });
-      $("#trust-weather").innerHTML = d.weather.map((p) => `<p>${md(p)}</p>`).join("");
+      if (d.bands_figure) plot("trust-bands", d.bands_figure, { height: 420, title: null });
+      else $("#trust-bands-card").hidden = true; // no survey maps to compare with
+      if (!d.station_figure && d.open_data) $("#trust-weather-title").firstChild.textContent = "Where does the model's weather come from? ";
+      $("#trust-weather").innerHTML = d.weather.map((p) => `<p>${md(p)}</p>`).join("")
+        + (d.open_data ? `<p>${md(d.open_data.text)} <a href="${esc(d.open_data.link)}" target="_blank" rel="noopener">What's missing, and how to get it</a></p>` : "");
       if (d.station_figure) plot("trust-stations", d.station_figure, { height: 380 });
       else $("#trust-stations").hidden = true;
       const m = d.method;
@@ -421,6 +455,7 @@
     $$("#page-learn .tabs button").forEach((b) => b.addEventListener("click", () => showLearn(b.dataset.learn)));
     api("/api/learn").then((d) => {
       learnData = d;
+      renderNote($("#learn-note"), d.data_note);
       $("#learn-how").innerHTML = d.explainer_html; // our own Markdown file, rendered by the server
       const c = d.climate;
       $("#climate-intro").innerHTML = md(c.intro);

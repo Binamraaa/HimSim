@@ -58,15 +58,23 @@ def load(path: Path):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build the HimSim website's deploy bundle (needs the Yala DEMs).")
-    parser.add_argument("--out", type=Path, default=DEFAULT_PATH)
+    parser = argparse.ArgumentParser(description="Build the HimSim website's deploy bundles (Yala needs its DEMs; "
+                                                 "Rikha Samba needs data/hidden_valley_monthly.csv).")
+    parser.add_argument("--out", type=Path, default=DEFAULT_PATH, help="Yala's bundle; other glaciers go beside it")
+    parser.add_argument("--glacier", default="all", help="a glacier slug (yala, rikha-samba) or 'all'")
     args = parser.parse_args()
-    from web.core import build_model  # needs the DEMs; the station files are optional
+    from web.core import GLACIERS, build_model, glacier_available  # needs the DEMs; the station files are optional
 
-    model = build_model(with_station_summary=True)
-    path = save(model, args.out)
-    stations = "with" if model.stations else "WITHOUT (station files not found)"
-    print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB), {stations} station statistics.")
+    slugs = list(GLACIERS) if args.glacier == "all" else [args.glacier]
+    for slug in slugs:
+        if args.glacier == "all" and slug != "yala" and not glacier_available(slug):
+            print(f"Skipped {slug}: its data are not here (see docs).")
+            continue
+        model = build_model(with_station_summary=True, slug=slug)
+        out = Path(args.out) if slug == "yala" else Path(args.out).with_name(f"{slug.replace('-', '_')}_bundle.pkl.gz")
+        path = save(model, out)
+        stations = "with" if model.stations else "without"
+        print(f"Wrote {path} ({path.stat().st_size / 1e6:.1f} MB), {stations} station statistics.")
 
 
 if __name__ == "__main__":

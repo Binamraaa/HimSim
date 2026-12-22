@@ -15,7 +15,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import plotly
-from fastapi import FastAPI, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -60,14 +60,26 @@ app = FastAPI(title="HimSim", description=__doc__, lifespan=_lifespan)
 app.add_middleware(GZipMiddleware, minimum_size=2000)
 
 
+def _glacier(glacier: str = Query(core.DEFAULT_GLACIER, description="which glacier, e.g. yala or rikha-samba")) -> str:
+    try:
+        return core.glacier(glacier).slug
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.get("/api/glaciers")
+def glaciers() -> dict:
+    return core.glaciers()
+
+
 @app.get("/api/overview")
-def overview() -> dict:
-    return core.overview()
+def overview(glacier: str = Depends(_glacier)) -> dict:
+    return core.overview(glacier)
 
 
 @app.get("/api/past-3d")
-def past_3d() -> dict:
-    return core.past_3d()
+def past_3d(glacier: str = Depends(_glacier)) -> dict:
+    return core.past_3d(glacier)
 
 
 @app.get("/api/presets")
@@ -76,30 +88,32 @@ def presets() -> dict:
 
 
 @app.post("/api/future")
-def future_results(body: FutureIn) -> dict:
-    return core.future_results(core.FutureIn(body.scenario.to_core(), tuple(k.to_core() for k in body.kept)))
+def future_results(body: FutureIn, glacier: str = Depends(_glacier)) -> dict:
+    return core.future_results(core.FutureIn(body.scenario.to_core(), tuple(k.to_core() for k in body.kept)), glacier)
 
 
 @app.get("/api/future-3d")
 def future_3d(warming: float = Query(2.0, ge=-2.0, le=5.0), precip_pct: int = Query(0, ge=-50, le=50),
-              gradual: bool = True, end_year: int = Query(2100, ge=2050, le=2200)) -> dict:
-    return core.future_3d(_scenario_query(warming, precip_pct, gradual, end_year))
+              gradual: bool = True, end_year: int = Query(2100, ge=2050, le=2200),
+              glacier: str = Depends(_glacier)) -> dict:
+    return core.future_3d(_scenario_query(warming, precip_pct, gradual, end_year), glacier)
 
 
 @app.get("/api/future-maps")
 def future_maps(year: int, warming: float = Query(2.0, ge=-2.0, le=5.0), precip_pct: int = Query(0, ge=-50, le=50),
-                gradual: bool = True, end_year: int = Query(2100, ge=2050, le=2200)) -> dict:
-    return core.future_maps(year, _scenario_query(warming, precip_pct, gradual, end_year))
+                gradual: bool = True, end_year: int = Query(2100, ge=2050, le=2200),
+                glacier: str = Depends(_glacier)) -> dict:
+    return core.future_maps(year, _scenario_query(warming, precip_pct, gradual, end_year), glacier)
 
 
 @app.get("/api/reality")
-def reality() -> dict:
-    return core.reality()
+def reality(glacier: str = Depends(_glacier)) -> dict:
+    return core.reality(glacier)
 
 
 @app.get("/api/learn")
-def learn() -> dict:
-    return core.learn()
+def learn(glacier: str = Depends(_glacier)) -> dict:
+    return core.learn(glacier)
 
 
 @app.get("/vendor/plotly.min.js")

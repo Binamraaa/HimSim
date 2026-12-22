@@ -38,12 +38,112 @@ from himsim.glacier.sites import SiteData
 from himsim.glacier.smb import annual_smb, equilibrium_line_altitude
 from himsim.glacier.validation import reality_check, station_comparison, yearly_mass_balance
 
-SITE, DX = "Yala", 50.0
+SITE, DX = "Yala", 50.0  # the default glacier and the usual model grid (a glacier can set its own)
 POOL_M3 = 2500.0  # an Olympic swimming pool: 50 m × 25 m × 2 m
 BASELINE = "Today's climate continues"
 DEFAULT_PRESET = "+2 °C by 2100"
 EXPLAINER = Path(__file__).resolve().parents[1] / "app" / "how_it_works.md"
 log = logging.getLogger("himsim.web")
+
+
+# ---------------------------------------------------------------- the glaciers the site can show
+OPEN_DATA_URL = "https://github.com/Binamraaa/himsim/blob/main/docs/rikha_samba.md"
+
+
+def _hidden_valley_record():
+    from himsim.climate import hidden_valley
+
+    return hidden_valley.load_record()
+
+
+def _hidden_valley_available() -> bool:
+    from himsim.climate import hidden_valley
+
+    return hidden_valley.available()
+
+
+@dataclass(frozen=True)
+class Glacier:
+    """Everything the website says about one glacier. Adding a glacier = a ``GlacierSite`` (himsim/glacier/sites.py),
+    its climate record, and one entry in ``GLACIERS``; every page then works for it."""
+
+    slug: str  # in the address: ?glacier=<slug>
+    site: str  # key of himsim.glacier.sites.SITES
+    name: str
+    short: str
+    place: str
+    weather_place: str  # where the weather record is for, as students read it
+    record: object  # () -> ClimateRecord
+    start_map: str  # what the model's starting surface is, for "How do we know?"
+    precip_mm: float | None = None  # measured yearly precipitation to quote; None = the record's 1981-2010 mean
+    smb_range: tuple[float, float] = (4800.0, 6000.0)  # heights for the snow-and-melt chart
+    station_story: bool = False  # the Langtang weather-station checks (Yala only)
+    data_note: dict | None = None  # a note shown on every page, e.g. how much open data there is
+    ready: object = None  # () -> bool: can this glacier be built here (data present)?
+    dx: float = DX  # model grid (m). Coarser where 50 m would make each website run take minutes.
+
+
+GLACIERS: dict[str, Glacier] = {g.slug: g for g in (
+    Glacier(slug="yala", site="Yala", name="Yala Glacier", short="Yala", place="Langtang valley, Nepal",
+            weather_place=KYANJIN.name, record=load_record, precip_mm=KYANJIN.annual_precip_mm,
+            start_map="Scientists mapped the glacier's surface in {surveys}. The model starts from the {start} map",
+            station_story=True),
+    Glacier(slug="rikha-samba", site="Rikha Samba", name="Rikha Samba Glacier", short="Rikha Samba",
+            place="Hidden Valley, Mustang, Nepal", weather_place="Hidden Valley", record=_hidden_valley_record,
+            start_map="There are no survey maps of Rikha Samba. The model starts from the shape of the land that a "
+                      "radar on the Space Shuttle measured in {start}",
+            smb_range=(5100.0, 6700.0), ready=_hidden_valley_available,
+            # At 50 m (and 100 m) its thick ice on steep slopes forces time steps of hours, so a run takes minutes;
+            # at 150 m a century runs in about a second and the glacier still has ~280 cells (6.3 km²).
+            dx=150.0,
+            data_note={
+                "title": "Built from sparser open data",
+                "body": "Yala has decades of open survey maps and weather-station records, so its model can be checked "
+                        "closely. Rikha Samba lies in the dry rain shadow north of Dhaulagiri, and far less of what has been "
+                        "measured there is openly shared: one year of rain, no open station records, and a satellite average "
+                        "instead of survey maps. The model still lands close to the field studies we could check, so read its "
+                        "numbers as *close, with known gaps*. Every dataset that becomes open, from a weather station to a "
+                        "radar survey, makes glaciers like this one easier to understand.",
+                "link": OPEN_DATA_URL,
+                "link_text": "How close is the model, and what data would help?",
+            }),
+)}
+DEFAULT_GLACIER = "yala"
+
+
+def glacier(slug: str | None = None) -> Glacier:
+    slug = (slug or DEFAULT_GLACIER).strip().lower()
+    if slug not in GLACIERS:
+        raise ValueError(f"unknown glacier {slug!r}; choose one of {sorted(GLACIERS)}")
+    return GLACIERS[slug]
+
+
+def _bundle_path(slug: str) -> Path | None:
+    """The deploy bundle for a glacier: HIMSIM_WEB_BUNDLE is Yala's (as before); other glaciers sit beside it."""
+    base = os.environ.get("HIMSIM_WEB_BUNDLE")
+    if not base:
+        return None
+    base = Path(base)
+    return base if slug == DEFAULT_GLACIER else base.with_name(f"{slug.replace('-', '_')}_bundle.pkl.gz")
+
+
+def glacier_available(slug: str) -> bool:
+    g = glacier(slug)
+    path = _bundle_path(slug)
+    if path is not None:
+        return path.exists()
+    if g.ready is not None:
+        return bool(g.ready())
+    from himsim.glacier.sites import SITES, missing_dems
+
+    return not missing_dems(SITES[g.site])
+
+
+def glaciers() -> dict:
+    """The glacier picker: every glacier, whether it can be shown here, and its note."""
+    return {"default": DEFAULT_GLACIER, "glaciers": [
+        {"slug": g.slug, "name": g.name, "short": g.short, "place": g.place, "available": glacier_available(g.slug),
+         "data_note": g.data_note} for g in GLACIERS.values()]}
 
 
 # ---------------------------------------------------------------- model state (built once, then cached)
@@ -54,6 +154,11 @@ class Model:
     period: tuple[int, int]
     hist: HistoryRun
     stations: dict | None = None  # station-check statistics (from a deploy bundle); None = read the station files
+    slug: str = DEFAULT_GLACIER  # which entry of GLACIERS (old Yala bundles predate this field)
+
+    @property
+    def glacier(self) -> Glacier:
+        return glacier(getattr(self, "slug", DEFAULT_GLACIER))
 
     @property
     def today(self) -> int:
@@ -69,40 +174,51 @@ class Model:
 
 
 _lock = threading.Lock()
-_model: Model | None = None
+_models: dict[str, Model] = {}
 
 
-def build_model(with_station_summary: bool = False) -> Model:
-    """Build Yala from the DEMs with standard settings (~15 s the first time, then from the disk cache)."""
-    data, record = prepare_site(SITE, DX), load_record()
-    period = (data.site.start_year, max(data.observed))
+def calibration_period(data: SiteData) -> tuple[int, int]:
+    """The years the model is tuned on: the satellite target's period, or the first to the last survey map."""
+    goal = data.site.calibration_target
+    return (goal.first_year, goal.end_year) if goal is not None else (data.site.start_year, max(data.observed))
+
+
+def build_model(with_station_summary: bool = False, slug: str = DEFAULT_GLACIER) -> Model:
+    """Build a glacier from its DEMs and climate record with standard settings (~15 s the first time, then cached)."""
+    g = glacier(slug)
+    data, record = prepare_site(g.site, g.dx), g.record()
+    period = calibration_period(data)
     base = ClimateParams.from_record(record, *period)
     hist = prepare_history(data, record, FlowParams(), base)
-    stations = station_summary(hist, record, _stations()) if with_station_summary and _stations() else None
-    return Model(data, record, period, hist, stations)
+    stations = (station_summary(hist, record, _stations()) if g.station_story and with_station_summary and _stations()
+                else None)
+    return Model(data, record, period, hist, stations, slug=g.slug)
 
 
-def model() -> Model:
-    """The glacier and its 1981 → today replay: from the deploy bundle if ``HIMSIM_WEB_BUNDLE`` is set, else the DEMs."""
-    global _model
+def model(slug: str | None = None) -> Model:
+    """A glacier and its replay to today: from its deploy bundle if ``HIMSIM_WEB_BUNDLE`` is set, else the DEMs."""
+    g = glacier(slug)
     with _lock:
-        if _model is None:
-            bundle_path = os.environ.get("HIMSIM_WEB_BUNDLE")
-            if bundle_path:
+        if g.slug not in _models:
+            path = _bundle_path(g.slug)
+            if path is not None:
                 from web import bundle
 
-                _model = bundle.load(Path(bundle_path))
-                log.info("Loaded the glacier from %s", bundle_path)
+                m = bundle.load(path)
+                if getattr(m, "slug", DEFAULT_GLACIER) != g.slug:
+                    m = Model(m.data, m.record, m.period, m.hist, m.stations, slug=g.slug)
+                _models[g.slug] = m
+                log.info("Loaded %s from %s", g.name, path)
             else:
-                _model = build_model()
-    return _model
+                _models[g.slug] = build_model(slug=g.slug)
+    return _models[g.slug]
 
 
 @lru_cache(maxsize=256)
-def future(warming: float, precip_pct: int, gradual: bool, end_year: int):
-    m = model()
+def future(warming: float, precip_pct: int, gradual: bool, end_year: int, slug: str = DEFAULT_GLACIER):
+    m = model(slug)
     change = ClimateChange(warming=warming, precip=precip_pct / 100, gradual=gradual)
-    run = simulate(m.data.bed, m.hist.present_thickness, DX, m.hist.present_climate,
+    run = simulate(m.data.bed, m.hist.present_thickness, m.data.grid.dx, m.hist.present_climate,
                    change.scenario(m.today, end_year), FlowParams(),
                    accumulation_mask=m.data.mask, ice_domain=m.data.ice_domain)
     return change, run
@@ -189,18 +305,29 @@ def series(name: str, run, today: int) -> dict:
 
 
 # ---------------------------------------------------------------- pages
-def overview() -> dict:
-    m = model()
+def _how_know(m: Model) -> str:
+    g, start = m.glacier, m.data.site.start_year
+    surveys = ", ".join(str(y) for y in sorted(int(y) for y in m.data.observed))
+    return (g.start_map.format(surveys=f"**{surveys}**", start=start) +
+            f" and is fed the **weather of every year** since, as reconstructed for {g.weather_place} (see Learn more).")
+
+
+def overview(slug: str | None = None) -> dict:
+    m = model(slug)
+    g = m.glacier
     hist, period, today = m.hist, m.period, m.today
     v0, v_now = hist.result.volume[0], hist.result.volume[-1]
     ela_then, ela_now = equilibrium_line_altitude(hist.climate), equilibrium_line_altitude(hist.present_climate)
     zg = m.heights
     measured = m.measured_points()
     return {
-        "site": {"name": "Yala Glacier", "place": "Langtang valley, Nepal", "z_min": round(float(zg.min()), -1),
-                 "z_max": round(float(zg.max()), -1), "start_year": period[0], "period_end": period[1], "today": today,
+        "site": {"slug": g.slug, "name": g.name, "short": g.short, "place": g.place,
+                 "z_min": round(float(zg.min()), -1), "z_max": round(float(zg.max()), -1),
+                 "start_year": m.data.site.start_year, "period_end": period[1], "today": today,
                  "recent_warming": round(float(hist.recent_warming), 1),
-                 "surveys": sorted(int(y) for y in m.data.observed), "village": KYANJIN.name},
+                 "surveys": sorted(int(y) for y in m.data.observed) if g.station_story else [],
+                 "village": g.weather_place, "how_know": _how_know(m)},
+        "data_note": g.data_note,
         "lost_pct": round(100 * (v0 - v_now) / v0),
         "stats": [
             stat(f"Ice in {period[0]}", million_m3(v0), help=f"About {v0 / POOL_M3:,.0f} Olympic swimming pools."),
@@ -209,7 +336,7 @@ def overview() -> dict:
             stat("Change in snowline height", f"{ela_now - ela_then:+.0f} m", "higher up the mountain", "neutral",
                  f"Average {period[0]}–{period[1]}: {ela_then:,.0f} m. Average {today - 9}–{today}: {ela_now:,.0f} m. "
                  "Above the snowline a glacier gains snow each year; below it, it loses ice."),
-            stat(f"{KYANJIN.name} got warmer", f"{hist.recent_warming:+.1f} °C", None, "neutral",
+            stat(f"{g.weather_place} got warmer", f"{hist.recent_warming:+.1f} °C", None, "neutral",
                  f"Average temperature {today - 9}–{today} compared with {period[0]}–{period[1]}."),
         ],
         "radar": [{"year": y, "measured_million_m3": round(v * 1000), "model_million_m3": round(hist.result.volume[y - period[0]] / 1e6)}
@@ -218,18 +345,18 @@ def overview() -> dict:
     }
 
 
-@lru_cache(maxsize=1)
-def _past_3d() -> dict:
-    m = model()
+@lru_cache(maxsize=8)
+def _past_3d(slug: str = DEFAULT_GLACIER) -> dict:
+    m = model(slug)
     start = m.hist.result.scenario.start_year
     frames = [(str(int(round(y)) + start), h) for y, h in zip(m.hist.result.snapshot_years, m.hist.result.snapshots)]
     frames = frames[::2] + ([frames[-1]] if (len(frames) - 1) % 2 else [])
-    return fig_json(viz.glacier_animation(m.data.grid, m.data.bed, frames, m.data.mask, title="Yala Glacier in ",
+    return fig_json(viz.glacier_animation(m.data.grid, m.data.bed, frames, m.data.mask, title=f"{m.glacier.name} in ",
                                           h_max=float(m.data.thickness.max())))
 
 
-def past_3d() -> dict:
-    return _past_3d()
+def past_3d(slug: str | None = None) -> dict:
+    return _past_3d(glacier(slug).slug)
 
 
 def presets() -> dict:
@@ -238,16 +365,17 @@ def presets() -> dict:
         for n, c in PRESETS.items()]}
 
 
-def future_results(body: FutureIn) -> dict:
-    m = model()
+def future_results(body: FutureIn, slug: str | None = None) -> dict:
+    m = model(slug)
+    g = m.glacier
     today, zg = m.today, m.heights
-    change, run = future(*body.scenario.key())
-    _, base_run = future(0.0, 0, True, body.scenario.key()[3])
+    change, run = future(*body.scenario.key(), g.slug)
+    _, base_run = future(0.0, 0, True, body.scenario.key()[3], g.slug)
     end_year = body.scenario.key()[3]
     label = change.label()
     kept = {}
     for s in body.kept:
-        c, r = future(*s.key())
+        c, r = future(*s.key(), g.slug)
         kept[c.label() if s.key()[3] == end_year else f"{c.label()} (to {s.key()[3]})"] = r
     names = list(kept) + ([label] if label not in kept and label != BASELINE else [])
     colors = viz.assign_colors(names)
@@ -257,14 +385,14 @@ def future_results(body: FutureIn) -> dict:
 
     lead = "If today's climate continues" if label == BASELINE else f"With **{label}**"
     sc = run.scenario
-    z = np.arange(4800.0, 6001.0, 10.0)
+    z = np.arange(g.smb_range[0], g.smb_range[1] + 1.0, 10.0)
     end_label = f"{label}, {end_year}"
     profiles = {f"Today ({today})": annual_smb(z, m.hist.present_climate),
                 end_label: annual_smb(z, m.hist.present_climate, sc.temp_delta(sc.years), sc.precip_factor(sc.years))}
     return {
         "label": label,
         "is_baseline": label == BASELINE,
-        "headline": f"{lead}, Yala Glacier {outcome(run, today, end_year)}.",
+        "headline": f"{lead}, {g.name} {outcome(run, today, end_year)}.",
         "comparison": None if label == BASELINE else
         f"For comparison: if today's climate simply continues, it {outcome(base_run, today, end_year)} (dashed line).",
         "stats": [
@@ -296,21 +424,21 @@ def future_results(body: FutureIn) -> dict:
 
 
 @lru_cache(maxsize=32)
-def _future_3d(key: tuple) -> dict:
-    m = model()
-    _, run = future(*key)
+def _future_3d(key: tuple, slug: str = DEFAULT_GLACIER) -> dict:
+    m = model(slug)
+    _, run = future(*key, slug)
     frames = [(str(int(round(y)) + m.today), h) for y, h in zip(run.snapshot_years, run.snapshots)]
-    return fig_json(viz.glacier_animation(m.data.grid, m.data.bed, frames, m.data.mask, title="Yala Glacier in ",
+    return fig_json(viz.glacier_animation(m.data.grid, m.data.bed, frames, m.data.mask, title=f"{m.glacier.name} in ",
                                           h_max=float(m.data.thickness.max())))
 
 
-def future_3d(scenario: ScenarioIn) -> dict:
-    return _future_3d(scenario.key())
+def future_3d(scenario: ScenarioIn, slug: str | None = None) -> dict:
+    return _future_3d(scenario.key(), glacier(slug).slug)
 
 
-def future_maps(year: int, scenario: ScenarioIn) -> dict:
-    m = model()
-    _, run = future(*scenario.key())
+def future_maps(year: int, scenario: ScenarioIn, slug: str | None = None) -> dict:
+    m = model(slug)
+    _, run = future(*scenario.key(), m.glacier.slug)
     years = [int(m.today + round(y)) for y in run.snapshot_years]
     year = min(years, key=lambda y: abs(y - year))
     h = run.snapshots[years.index(year)]
@@ -363,7 +491,19 @@ def station_summary(hist: HistoryRun, record, stations: dict) -> dict:
 @lru_cache(maxsize=1)
 def _file_station_summary() -> dict | None:
     stations = _stations()
-    return station_summary(model().hist, model().record, stations) if stations else None
+    m = model(DEFAULT_GLACIER)
+    return station_summary(m.hist, m.record, stations) if stations else None
+
+
+def trust_intro_satellite(rc: pd.DataFrame, period: tuple[int, int], source: str) -> str:
+    """For a glacier tuned to a satellite average instead of survey maps (Rikha Samba)."""
+    inside = int(sum(1 for r in rc.itertuples() if r.kind == "mass_balance"))
+    return (f"A model is only useful if it matches reality. We tuned this one with **a single number**: the glacier's "
+            f"average yearly ice loss from {period[0]} to {period[1]}, measured from satellites ({source}). Then we "
+            f"compared it with **{len(rc)} measurements** made on the ground and from the air. "
+            + (f"{inside} of them (the stake average) falls inside the tuning years, so it is only partly a fresh test; "
+               if inside else "") +
+            f"the others (radar, snowline surveys and satellite images) are measurements it never saw.")
 
 
 def trust_intro(rc: pd.DataFrame, period: tuple[int, int]) -> str:
@@ -377,14 +517,17 @@ def trust_intro(rc: pd.DataFrame, period: tuple[int, int]) -> str:
             f"are measurements it never saw.")
 
 
-def reality() -> dict:
-    m = model()
+def reality(slug: str | None = None) -> dict:
+    m = model(slug)
+    g = m.glacier
     data, hist, period, record = m.data, m.hist, m.period, m.record
     rc = reality_check(data, hist)
     counts = rc["grade"].value_counts()
     struggles = rc[(rc["grade"] != "matches") & (rc["why_off"] != "")].drop_duplicates("why_off")
+    goal = data.site.calibration_target
     out = {
-        "intro": trust_intro(rc, period),
+        "data_note": g.data_note,
+        "intro": trust_intro(rc, period) if goal is None else trust_intro_satellite(rc, period, goal.source.split(", doi:")[0]),
         "counts": {g: int(counts.get(g, 0)) for g in ("matches", "close", "off")},
         "rows": [{"question": r.question, "measured": r.measured, "model": r.model, "grade": r.grade, "source": r.source}
                  for r in rc.itertuples()],
@@ -396,12 +539,14 @@ def reality() -> dict:
         within = int((abs(ymb["model"] - ymb["measured"]) <= ymb["uncertainty"]).sum())
         out["yearly"] = {
             "figure": fig_json(viz.yearly_mass_balance_chart(ymb)),
-            "text": f"Since 2011, scientists have measured how much ice Yala gains or loses each year using stakes drilled "
+            "text": f"Since 2011, scientists have measured how much ice {g.short} gains or loses each year using stakes drilled "
                     f"into the ice. The model gets the **average** right, but only {within} of {len(ymb)} individual years "
                     f"fall inside the measurement's error bar. It uses monthly weather from a computer reconstruction, not "
                     f"a station on the glacier, so it misses details such as a snowy winter or a sunny summer. That's why "
                     f"its future runs are \"what if\" experiments, not forecasts."}
 
+    if not g.station_story:
+        return _reality_open_data(m, out, rc)
     tuning = hist.climate.t_annual_ref - ClimateParams.from_record(record, *period).t_annual_ref
     fix = dict(zip(MONTH_NAMES, AWS_MINUS_ERA5LAND))
     lapse_by_month = dict(zip(MONTH_NAMES, KYANJIN_TO_BASE_CAMP_LAPSE))
@@ -458,9 +603,52 @@ def reality() -> dict:
     return out
 
 
-@lru_cache(maxsize=1)
-def _learn() -> dict:
-    record = model().record
+def _reality_open_data(m: Model, out: dict, rc: pd.DataFrame) -> dict:
+    """The rest of the trust page for a glacier without the Langtang station story: what the weather is and what is
+    borrowed, how the model was tuned, and what open data would make it better."""
+    g, data, hist, period, record = m.glacier, m.data, m.hist, m.period, m.record
+    goal = data.site.calibration_target
+    raw = ClimateParams.from_record(record, *period).t_annual_ref
+    out["weather"] = [
+        f"There is no open weather record for {g.weather_place}. The model uses a computer reconstruction of the "
+        f"weather (the *reanalysis*) for the height of the weather station near the glacier. Nobody has yet been able "
+        f"to correct it against that station, because its records are not openly shared.",
+        "How fast the air cools as you climb was never measured here either, so the model borrows the rates measured in "
+        "Langtang, as the scientists who study this glacier also did.",
+        "The amount of rain and snow is set by **one year** of measurements in the valley (about 450 mm from October "
+        "1998 to September 1999). One year can be wetter or drier than usual, so this is the least certain part.",
+    ]
+    out["open_data"] = {
+        "text": "Three things that already exist would make this glacier's model much better, if they were openly "
+                "available: the weather station's records, the stake measurements at each height, and the raw radar "
+                "survey of the ice.",
+        "link": OPEN_DATA_URL,
+    }
+    last = max(hist.comparisons) if hist.comparisons else None
+    if last is not None:
+        out["bands_figure"] = fig_json(viz.band_comparison(hist.comparisons[last], f"{period[0]} → {last}: change at each height"))
+    out["method"] = {
+        "grading": "**Matches** = inside the measurement's stated uncertainty (or within 10 % if none is given); "
+                   "**close** = within 25 %; **off** = further away.",
+        "tuning": (f"The weather-record temperature was raised by {hist.climate.t_annual_ref - raw:+.2f} °C so that the "
+                   f"model's {period[0]}–{period[1]} average mass balance equals the satellite value of "
+                   f"{goal.value:+.2f} ± {goal.uncertainty:.2f} m water equivalent per year." if goal is not None else
+                   f"The weather-record temperature was raised by {hist.climate.t_annual_ref - raw:+.2f} °C to match the "
+                   f"measured thinning."),
+        "sources": list(dict.fromkeys(rc["source"])),
+        "notes": list(data.notes),
+    }
+    return out
+
+
+def _precip_stat(g: Glacier, clim: pd.DataFrame) -> str:
+    return f"{g.precip_mm if g.precip_mm is not None else clim['p_mm'].sum():.0f} mm"
+
+
+@lru_cache(maxsize=8)
+def _learn(slug: str = DEFAULT_GLACIER) -> dict:
+    m = model(slug)
+    g, record = m.glacier, m.record
     annual, trend_start = record.annual(), 1981
     clim = record.climatology(1981, 2010)
     html = markdown.markdown(EXPLAINER.read_text(encoding="utf-8"), extensions=["tables"])
@@ -468,12 +656,12 @@ def _learn() -> dict:
         "explainer_html": html,
         "climate": {
             "intro": f"Glaciers respond to **temperature** (melting) and **precipitation** (snowfall). This is the climate "
-                     f"at **{KYANJIN.name}** ({KYANJIN.elevation:.0f} m), the village below Yala Glacier, from "
+                     f"at **{g.weather_place}** ({record.elevation:.0f} m), below {g.name}, from "
                      f"{record.first_year} to {record.last_year}.",
             "stats": [
                 stat(f"Warming {trend_start}–{record.last_year}",
                      f"{record.trend(trend_start, record.last_year):+.2f} °C", "per decade"),
-                stat("Average precipitation", f"{KYANJIN.annual_precip_mm:.0f} mm", "per year"),
+                stat("Average precipitation", _precip_stat(g, clim), "per year"),
                 stat("Falls in the monsoon (Jun–Sep)",
                      f"{clim['p_mm'].loc[[6, 7, 8, 9]].sum() / clim['p_mm'].sum():.0%}"),
             ],
@@ -485,8 +673,10 @@ def _learn() -> dict:
     }
 
 
-def learn() -> dict:
-    return _learn()
+def learn(slug: str | None = None) -> dict:
+    out = dict(_learn(glacier(slug).slug))
+    out["data_note"] = glacier(slug).data_note
+    return out
 
 
 def warm_up() -> None:
@@ -496,6 +686,10 @@ def warm_up() -> None:
         model()
         for c in PRESETS.values():
             future(round(c.warming, 1), int(round(100 * c.precip)), c.gradual, 2100)
+        for g in GLACIERS.values():  # the other glaciers too, when their data are here
+            if g.slug != DEFAULT_GLACIER and glacier_available(g.slug):
+                model(g.slug)
+                _past_3d(g.slug)
         _past_3d()
         reality()
         _learn()

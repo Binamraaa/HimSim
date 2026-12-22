@@ -44,24 +44,27 @@ def route(path: str, body: dict | None = None) -> dict:
     url = urlsplit(path)
     q = dict(parse_qsl(url.query))
     name = url.path.rstrip("/").rsplit("/api/", 1)[-1]
+    g = core.glacier(q.get("glacier")).slug  # ValueError (422) for an unknown glacier, like the server
+    if name == "glaciers":
+        return core.glaciers()
     if name == "overview":
-        return core.overview()
+        return core.overview(g)
     if name == "past-3d":
-        return core.past_3d()
+        return core.past_3d(g)
     if name == "presets":
         return core.presets()
     if name == "future":
-        return core.future_results(core.FutureIn.from_dict(body))
+        return core.future_results(core.FutureIn.from_dict(body), g)
     if name == "future-3d":
-        return core.future_3d(_scenario(q))
+        return core.future_3d(_scenario(q), g)
     if name == "future-maps":
         if "year" not in q:
             raise ValueError("year is required")
-        return core.future_maps(_number(q["year"], int), _scenario(q))
+        return core.future_maps(_number(q["year"], int), _scenario(q), g)
     if name == "reality":
-        return core.reality()
+        return core.reality(g)
     if name == "learn":
-        return core.learn()
+        return core.learn(g)
     raise LookupError(f"no such page: {url.path}")
 
 

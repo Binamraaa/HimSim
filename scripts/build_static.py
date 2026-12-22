@@ -66,7 +66,8 @@ def code_zip(dest: Path) -> None:
                 z.write(p, p.relative_to(ROOT).as_posix())
         for name in WEB_MODULES:
             z.write(ROOT / "web" / name, f"web/{name}")
-        z.write(BUNDLE, f"web/data/{BUNDLE.name}")
+        for bundle in sorted(BUNDLE.parent.glob("*_bundle.pkl.gz")):  # Yala's plus any other glacier's
+            z.write(bundle, f"web/data/{bundle.name}")
         z.write(ROOT / "app" / "how_it_works.md", "app/how_it_works.md")
 
 

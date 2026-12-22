@@ -80,6 +80,10 @@ the outcome with the science explained. Learning comes first, and **the data alw
       (Gurung et al. 2023, Table S1). Tuned to Hugonnet −0.44 ± 0.14 m w.e./yr (`GlacierSite.calibration_target`;
       `dem_changes_usable=False` drops the SRTM − Copernicus rows). Reality check: radar max thickness 178 ± 2 m (2015),
       stakes 2011–2017, ELA 2011–2017 and 2011–2021, area 2020, yearly balance 2012–2019.
+- [x] Website glacier picker (Dec 2026): `web/core.GLACIERS` drives every page, the API takes `?glacier=`, the
+      guide swaps names, and Rikha Samba carries an open-data note. Rikha Samba runs on a 150 m grid on the site: at
+      50 m its thick ice on steep slopes forces ~5,000 time steps a year (a century takes minutes); at 150 m, ~18.
+      3D view: sunlit rock and snow, glacier-ice colours, camera buttons, a change-since-start readout.
 - [ ] Rikha Samba data still to get: AWS hourly data (request to ICIMOD, RDS.26858) to correct temperature and
       lapse rate; ICIMOD's mass balance dataset (rds.icimod.org, sign-in) for per-band stake balances; raw GPR 2015
       (RDS.36030) for a bed map; Fujita et al. (2001) itself to confirm the 450 mm and its gauge. Then add Rikha Samba

@@ -57,8 +57,22 @@
     return res.json();
   }
 
-  const request = (path, options) => (window.HIMSIM_STATIC ? inBrowser : overHttp)(path, options);
+  // Which glacier every page shows: ?glacier=<slug> in the address, else the last choice, else Yala. Every API call
+  // carries it, so app.js and guide.js never have to think about it.
+  const GLACIER_KEY = "himsim.glacier";
+  const stored = () => { try { return localStorage.getItem(GLACIER_KEY); } catch (e) { return null; } };
+  let glacier = new URLSearchParams(location.search).get("glacier") || stored() || "yala";
+  const withGlacier = (path) => (/[?&]glacier=/.test(path) || /\/api\/glaciers$/.test(path)
+    ? path : `${path}${path.includes("?") ? "&" : "?"}glacier=${encodeURIComponent(glacier)}`);
+  function setGlacier(slug) {
+    try { localStorage.setItem(GLACIER_KEY, slug); } catch (e) { /* the address still carries it */ }
+    const url = new URL(location.href);
+    url.searchParams.set("glacier", slug);
+    location.assign(url.toString()); // a fresh page: every chart, number and guide text for the new glacier
+  }
+
+  const request = (path, options) => (window.HIMSIM_STATIC ? inBrowser : overHttp)(withGlacier(path), options);
   const post = (path, body) => request(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-  window.himsim = { request, post, isStatic: () => !!window.HIMSIM_STATIC };
+  window.himsim = { request, post, isStatic: () => !!window.HIMSIM_STATIC, glacier: () => glacier, setGlacier };
 })();
