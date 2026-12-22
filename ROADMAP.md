@@ -86,6 +86,8 @@ the outcome with the science explained. Learning comes first, and **the data alw
       3D view: sunlit rock and snow, glacier-ice colours, camera buttons, a change-since-start readout.
       Website 3D view now drawn with three.js: a model-on-a-table mountain, glossy ice that melts smoothly between
       saved years, snow that climbs with the snowline, a coral line where the ice started, tap-to-read thickness.
+      Ground colours from a real Sentinel-2 picture of each glacier (scripts/fetch_ground_colours.py, snow and ice
+      removed so melted ground shows rock); natural regional colours until it is fetched.
 - [ ] Rikha Samba data still to get: AWS hourly data (request to ICIMOD, RDS.26858) to correct temperature and
       lapse rate; ICIMOD's mass balance dataset (rds.icimod.org, sign-in) for per-band stake balances; raw GPR 2015
       (RDS.36030) for a bed map; Fujita et al. (2001) itself to confirm the 450 mm and its gauge. Then add Rikha Samba

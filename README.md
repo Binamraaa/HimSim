@@ -225,6 +225,9 @@ share its source under the same licence. The data listed below keep their own li
   Glacier AWS, snowfall frequency from the Yala Base Camp gauge. Snow-ageing curve: Oerlemans & Knap (1998),
   J. Glaciol. 44(147), 231–238, doi:10.1017/S0022143000002574.
 - In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT); [three.js](https://threejs.org) (MIT) for the 3D glacier, bundled in `web/static/vendor/`.
+- 3D ground colours: Copernicus Sentinel-2 true-colour pictures (free and open, "Contains modified Copernicus Sentinel
+  data"), saved by `python scripts/fetch_ground_colours.py` into `web/static/ground/`. Without them the 3D view uses
+  natural colours for each region (`ground` in `web/core.py`).
 
 ## Acknowledgements
 

@@ -81,13 +81,19 @@ class Glacier:
     data_note: dict | None = None  # a note shown on every page, e.g. how much open data there is
     ready: object = None  # () -> bool: can this glacier be built here (data present)?
     dx: float = DX  # model grid (m). Coarser where 50 m would make each website run take minutes.
+    # 3D ground colours when no satellite picture is saved (web/static/ground/, scripts/fetch_ground_colours.py):
+    # rock colour by height (0 = lowest point in view, 1 = highest), and an optional meadow colour below a height.
+    ground: dict | None = None
 
 
 GLACIERS: dict[str, Glacier] = {g.slug: g for g in (
     Glacier(slug="yala", site="Yala", name="Yala Glacier", short="Yala", place="Langtang valley, Nepal",
             weather_place=KYANJIN.name, record=load_record, precip_mm=KYANJIN.annual_precip_mm,
             start_map="Scientists mapped the glacier's surface in {surveys}. The model starts from the {start} map",
-            station_story=True),
+            station_story=True,
+            # Langtang: grey gneiss and granite, with brown-green alpine grass on the lower slopes (below ~4,800 m)
+            ground={"rock": [[0.0, "#8f8a80"], [0.5, "#86827b"], [1.0, "#74716d"]], "meadow": "#7f7f55",
+                    "meadow_below_m": 4800}),
     Glacier(slug="rikha-samba", site="Rikha Samba", name="Rikha Samba Glacier", short="Rikha Samba",
             place="Hidden Valley, Mustang, Nepal", weather_place="Hidden Valley", record=_hidden_valley_record,
             start_map="There are no survey maps of Rikha Samba. The model starts from the shape of the land that a "
@@ -96,6 +102,9 @@ GLACIERS: dict[str, Glacier] = {g.slug: g for g in (
             # At 50 m (and 100 m) its thick ice on steep slopes forces time steps of hours, so a run takes minutes;
             # at 150 m a century runs in about a second and the glacier still has ~280 cells (6.3 km²).
             dx=150.0,
+            # Hidden Valley: dry rain shadow on grey and buff Tethyan limestone and shale. No plants at these heights,
+            # dusty grey-brown scree, darker grey cliffs higher up.
+            ground={"rock": [[0.0, "#a69886"], [0.4, "#948776"], [0.75, "#7f766c"], [1.0, "#6e6862"]]},
             data_note={
                 "title": "Built from sparser open data",
                 "body": "Yala has decades of open survey maps and weather-station records, so its model can be checked "
@@ -356,6 +365,8 @@ def _scene(m: Model, frames: list, run, first_year: int) -> dict:
     scene = viz.glacier_scene(m.data.grid, m.data.bed, frames, m.data.mask, name=m.glacier.name,
                               snowlines=None if snow is None else snow.tolist())
     scene["kind"] = "glacier3d"
+    scene["slug"] = m.glacier.slug
+    scene["ground"] = m.glacier.ground
     return scene
 
 

@@ -77,6 +77,7 @@ def test_3d_scene_for_the_browser():
     json.dumps(scene)  # plain JSON, no numpy types
     assert scene["labels"] == ["2000", "2010"] and scene["snowline_m"] == [5200, 5260]
     assert len(scene["bed"]) == scene["nx"] * scene["ny"] and min(scene["bed"]) == 0  # metres above z0
+    assert scene["crop"]["grid_nx"] == grid.nx and scene["crop"]["step"] == 1  # to lay a ground picture on it
     assert all(len(f) == len(scene["cells"]) for f in scene["ice"]) and max(scene["ice"][1]) < max(scene["ice"][0])
     v0 = float(h0[h0 >= 1].sum()) * grid.dx ** 2 / 1e6
     assert scene["volume_million_m3"][0] == round(v0, 1) and scene["volume_million_m3"][1] < v0

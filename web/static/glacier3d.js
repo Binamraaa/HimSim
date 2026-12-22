@@ -14,7 +14,6 @@ const VE = 1.6; // vertical exaggeration: mountains read better a little taller
 const WORLD = 10; // the block is about this many world units across
 const SEG_MS = 700; // time between two saved years while playing
 const COLOURS = {
-  rock: [[0, "#d6c29d"], [0.35, "#bba78f"], [0.7, "#a3929f"], [1, "#9289a8"]], // sandy valley -> lilac summits
   snow: "#f8fbff",
   iceThin: "#eaf7ff",
   iceThick: "#3d9ad8",
@@ -61,11 +60,12 @@ const css = `
 .g3d-tip b{color:#1f5fa8}
 .g3d-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;font-size:13px;
   pointer-events:none;transition:opacity .6s}
+.g3d-credit{position:absolute;left:14px;bottom:72px;font-size:10px;color:rgba(30,42,56,.7);pointer-events:none}
 .g3d-fallback{padding:40px 20px;text-align:center;color:#4a5868}
 @media (max-width:640px){
   .g3d-yr{font-size:24px}.g3d-year{min-width:120px;padding:6px 11px 8px}
   .g3d-cams{top:auto;bottom:70px;left:12px;right:auto}.g3d-cams button{padding:7px 8px;font-size:12px}
-  .g3d-legend{display:none}
+  .g3d-legend{display:none}.g3d-credit{left:auto;right:14px}
 }`;
 
 function addStyles() {
@@ -198,30 +198,102 @@ function mount(el, scene) {
     return idx;
   };
 
-  // Mountain: soft colours by height, darker on cliffs, snow above the snowline; faceted for a friendly low-poly look
-  const rockRamp = ramp(COLOURS.rock);
-  const snowCol = new THREE.Color(COLOURS.snow), tmp = new THREE.Color(), tmp2 = new THREE.Color();
-  const terrainPos = new Float32Array(N * 3), terrainCol = new Float32Array(N * 3);
-  for (let n = 0; n < N; n++) { terrainPos[3 * n] = px[n]; terrainPos[3 * n + 1] = yOf(elev[n]); terrainPos[3 * n + 2] = pz[n]; }
+  // Mountain: the ground is a picture laid over the 3D shape. Where a satellite picture of the place is saved
+  // (web/static/ground/, made by scripts/fetch_ground_colours.py) its true colours are used; otherwise natural colours
+  // for the region by height and slope (core.GLACIERS ground). Snow is added above the model's snowline either way,
+  // so it climbs the mountain as the climate warms.
+  const snowCol = new THREE.Color(COLOURS.snow), tmp = new THREE.Color();
+  const terrainPos = new Float32Array(N * 3), terrainUV = new Float32Array(N * 2);
+  for (let n = 0; n < N; n++) {
+    terrainPos[3 * n] = px[n]; terrainPos[3 * n + 1] = yOf(elev[n]); terrainPos[3 * n + 2] = pz[n];
+    terrainUV[2 * n] = (n % NX) / (NX - 1); terrainUV[2 * n + 1] = 1 - Math.floor(n / NX) / (NY - 1);
+  }
   const terrainGeo = new THREE.BufferGeometry();
   terrainGeo.setAttribute("position", new THREE.BufferAttribute(terrainPos, 3));
-  terrainGeo.setAttribute("color", new THREE.BufferAttribute(terrainCol, 3));
+  terrainGeo.setAttribute("uv", new THREE.BufferAttribute(terrainUV, 2));
   terrainGeo.setIndex(grid());
   terrainGeo.computeVertexNormals();
-  const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }));
+
+  const TW = clamp((NX - 1) * 4 + 1, 256, 1024), TH = Math.max(2, Math.round(TW * (NY - 1) / (NX - 1)));
+  const groundCanvas = document.createElement("canvas");
+  groundCanvas.width = TW; groundCanvas.height = TH;
+  const gctx = groundCanvas.getContext("2d", { willReadFrequently: true });
+  const out = gctx.createImageData(TW, TH);
+  const groundTex = new THREE.CanvasTexture(groundCanvas);
+  groundTex.colorSpace = THREE.SRGBColorSpace;
+  groundTex.anisotropy = 4;
+  const terrain = new THREE.Mesh(terrainGeo, new THREE.MeshStandardMaterial({ map: groundTex, roughness: 0.97 }));
   terrain.castShadow = terrain.receiveShadow = true;
   world.add(terrain);
 
-  function paintTerrain(snowline) {
-    const sl = snowline - z0;
-    for (let n = 0; n < N; n++) {
-      rockRamp((elev[n] - eMin) / (eMax - eMin || 1), tmp);
-      tmp.multiplyScalar(1 - 0.22 * smooth(28, 55, slope[n]));
-      const snow = smooth(sl - 40, sl + 40, elev[n] + jitter[n]) * (1 - smooth(34, 46, slope[n]));
-      tmp.lerp(snowCol, snow);
-      terrainCol[3 * n] = tmp.r; terrainCol[3 * n + 1] = tmp.g; terrainCol[3 * n + 2] = tmp.b;
+  // height (m above z0), slope and a little noise for every pixel of the ground picture
+  const pxElev = new Float32Array(TW * TH), pxSlope = new Float32Array(TW * TH), pxNoise = new Float32Array(TW * TH);
+  {
+    const sx = (nx - 1) / (TW - 1), sy = (ny - 1) / (TH - 1), mpp = sx * dx; // metres per pixel
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) pxElev[y * TW + x] = sample(bedC, x * sx, y * sy);
+    for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+      const p = y * TW + x;
+      const gx = (pxElev[y * TW + Math.min(x + 1, TW - 1)] - pxElev[y * TW + Math.max(x - 1, 0)]) / (2 * mpp);
+      const gy = (pxElev[Math.min(y + 1, TH - 1) * TW + x] - pxElev[Math.max(y - 1, 0) * TW + x]) / (2 * mpp);
+      pxSlope[p] = Math.atan(Math.hypot(gx, gy)) * 180 / Math.PI;
+      const h = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
+      pxNoise[p] = (h - Math.floor(h) - 0.5) * 60; // +-30 m: an uneven, natural snow edge
     }
-    terrainGeo.attributes.color.needsUpdate = true;
+  }
+  const ground = new Uint8ClampedArray(TW * TH * 3); // snow-free ground colours
+  function naturalGround() {
+    const g = scene.ground || {};
+    const rock = ramp(g.rock || [[0, "#9a9083"], [1, "#77716b"]]), meadow = g.meadow ? new THREE.Color(g.meadow) : null;
+    const meadowTop = g.meadow_below_m != null ? g.meadow_below_m - z0 : -Infinity;
+    for (let p = 0; p < TW * TH; p++) {
+      rock((pxElev[p] - eMin) / (eMax - eMin || 1), tmp);
+      if (meadow) tmp.lerp(meadow, (1 - smooth(meadowTop - 150, meadowTop + 150, pxElev[p] + pxNoise[p] * 2)) * (1 - smooth(25, 40, pxSlope[p])));
+      tmp.multiplyScalar(1 - 0.18 * smooth(30, 55, pxSlope[p]) + pxNoise[p] / 1500); // darker cliffs, a little grain
+      tmp.convertLinearToSRGB();
+      ground[3 * p] = tmp.r * 255; ground[3 * p + 1] = tmp.g * 255; ground[3 * p + 2] = tmp.b * 255;
+    }
+  }
+  naturalGround();
+  let credit = "";
+  const snowRGB = snowCol.clone().convertLinearToSRGB();
+  let lastSnow = null;
+  function paintTerrain(snowline, force) {
+    if (!force && lastSnow !== null && Math.abs(snowline - lastSnow) < 3) return;
+    lastSnow = snowline;
+    const sl = snowline - z0, d = out.data;
+    for (let p = 0; p < TW * TH; p++) {
+      const a = smooth(sl - 40, sl + 40, pxElev[p] + pxNoise[p]) * (1 - smooth(36, 48, pxSlope[p]));
+      d[4 * p] = ground[3 * p] + (snowRGB.r * 255 - ground[3 * p]) * a;
+      d[4 * p + 1] = ground[3 * p + 1] + (snowRGB.g * 255 - ground[3 * p + 1]) * a;
+      d[4 * p + 2] = ground[3 * p + 2] + (snowRGB.b * 255 - ground[3 * p + 2]) * a;
+      d[4 * p + 3] = 255;
+    }
+    gctx.putImageData(out, 0, 0);
+    groundTex.needsUpdate = true;
+  }
+
+  // a saved satellite picture of the whole model grid, if there is one for this glacier
+  async function satelliteGround() {
+    if (!scene.slug || !scene.crop) return;
+    const base = new URL("ground/", import.meta.url);
+    const list = await fetch(new URL("index.json", base)).then((r) => (r.ok ? r.json() : {})).catch(() => ({}));
+    const entry = list[scene.slug];
+    if (!entry || !alive) return;
+    const img = new Image();
+    img.src = new URL(entry.image, base).href;
+    await img.decode();
+    if (!alive) return;
+    const { row0, col0, step, grid_nx: gnx, grid_ny: gny } = scene.crop;
+    const kx = img.naturalWidth / gnx, ky = img.naturalHeight / gny; // picture pixels per model cell
+    const c = document.createElement("canvas"); c.width = TW; c.height = TH;
+    const x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(img, (col0 + 0.5) * kx, (row0 + 0.5) * ky, (nx - 1) * step * kx, (ny - 1) * step * ky, 0, 0, TW, TH);
+    const px4 = x.getImageData(0, 0, TW, TH).data;
+    for (let p = 0; p < TW * TH; p++) { ground[3 * p] = px4[4 * p]; ground[3 * p + 1] = px4[4 * p + 1]; ground[3 * p + 2] = px4[4 * p + 2]; }
+    credit = entry.credit || "";
+    if (credit) creditEl.textContent = credit, creditEl.hidden = false;
+    paintTerrain(lastSnow ?? scene.snowline_m[0], true);
+    dirty = true;
   }
 
   // The block's sides: earthy layers, so the mountain floats like a model on a table
@@ -377,10 +449,11 @@ function mount(el, scene) {
       <div class="g3d-track"><input class="g3d-range" type="range" min="0" max="${nF - 1}" step="0.01" value="0"
         aria-label="Year"><div class="g3d-ends"><span>${years[0]}</span><span>${years[nF - 1]}</span></div></div></div>
     <div class="g3d-tip g3d-chip" hidden></div>
+    <div class="g3d-credit" hidden></div>
     <div class="g3d-hint g3d-chip">Drag to turn · press ▶ to play</div>`);
   const $ = (s) => root.querySelector(s);
   const yrEl = $(".g3d-yr"), subEl = $(".g3d-sub"), fill = $(".g3d-fill"), range = $(".g3d-range"), playBtn = $(".g3d-play");
-  const tip = $(".g3d-tip"), hint = $(".g3d-hint"), needle = $(".g3d-compass span");
+  const tip = $(".g3d-tip"), hint = $(".g3d-hint"), needle = $(".g3d-compass span"), creditEl = $(".g3d-credit");
   const PLAY = `<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z"/></svg>`;
   const PAUSE = `<svg viewBox="0 0 16 16"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>`;
   playBtn.innerHTML = PLAY;
@@ -505,6 +578,7 @@ function mount(el, scene) {
   resize();
   setTime(0);
   loop();
+  satelliteGround().catch((err) => console.warn("No satellite ground picture", err));
 
   return {
     play: () => setPlaying(true),

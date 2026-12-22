@@ -219,6 +219,8 @@ def glacier_scene(grid: Grid, bed: np.ndarray, frames: Sequence[tuple[str, np.nd
         "snowline_m": [round(float(s)) for s in snowlines],
         "h_max": round(max(float(h.max()) for h in hs), 1),
         "min_ice": min_ice,
+        # where this view sits in the model grid, so a ground picture of the whole grid can be laid on it
+        "crop": {"row0": int(r0), "col0": int(c0), "step": step, "grid_nx": int(grid.nx), "grid_ny": int(grid.ny)},
     }
 
 
