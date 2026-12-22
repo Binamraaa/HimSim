@@ -6,7 +6,10 @@ Colour roles (fixed, so a scenario keeps its colour across every chart):
     polarity     DH_DIVERGING (red = thinning, grey = no change, blue = thickening)
     terrain      TERRAIN_GREYS, kept neutral so the ice is the focus (maps and flat charts)
     3D views     TERRAIN_SHADED (sunlit rock, snow above the snowline) and GLACIER_ICE (white snow to deep blue
-                 ice by thickness), so the 3D glacier reads like a landscape rather than a chart
+                 ice by thickness), so the 3D glacier reads like a landscape rather than a chart (Streamlit lab)
+
+The website's 3D view is drawn in the browser with three.js (web/static/glacier3d.js); ``glacier_scene`` gives it the
+numbers (heights, ice thickness per year, volume, snowline) as plain JSON, with no Plotly involved.
 """
 
 from __future__ import annotations
@@ -170,6 +173,53 @@ def glacier_animation(grid: Grid, bed: np.ndarray, frames: Sequence[tuple[str, n
                       steps=[dict(label=f.name, method="animate", args=[[f.name], still]) for f in frame_list])],
     )
     return fig
+
+
+def glacier_scene(grid: Grid, bed: np.ndarray, frames: Sequence[tuple[str, np.ndarray]], focus: np.ndarray,
+                  name: str = "", snowlines: Sequence[float] | None = None, min_ice: float = 1.0,
+                  pad_cells: int = 16, max_cells: int = 170) -> dict:
+    """Numbers for the website's three.js glacier (web/static/glacier3d.js). ``frames`` = [(label, thickness), ...].
+
+    Cropped like ``glacier_animation`` (the outline, every cell that holds ice in some frame, and a margin of
+    mountains), then thinned to at most ``max_cells`` points across so it stays light on phones. Rows run north to
+    south (Grid is north-up). Ice is sent only for the cells that hold ice in some frame (``cells``, indices into the cropped grid),
+    rounded to whole metres. Volume and area come from the full-resolution grid, so they match the rest of the site.
+    ``snowlines`` (m, one per frame) lets the view move the snow up the mountain as the climate warms.
+    """
+    focus = focus | np.any([h >= min_ice for _, h in frames], axis=0)
+    rows, cols = np.nonzero(focus)
+    r0, r1 = max(rows.min() - pad_cells, 0), min(rows.max() + pad_cells + 1, grid.ny)
+    c0, c1 = max(cols.min() - pad_cells, 0), min(cols.max() + pad_cells + 1, grid.nx)
+    step = max(1, int(np.ceil(max(r1 - r0, c1 - c0) / max_cells)))
+
+    def crop(a: np.ndarray) -> np.ndarray:  # Grid is north-up, so row 0 stays the northern edge
+        return a[r0:r1:step, c0:c1:step]
+
+    b = crop(bed)
+    hs = [crop(h) for _, h in frames]
+    ever = np.any([h >= min_ice for h in hs], axis=0).ravel()
+    cells = np.flatnonzero(ever)
+    cell_m2 = grid.dx * grid.dx
+    volume = [float(h[h >= min_ice].sum()) * cell_m2 / 1e6 for _, h in frames]
+    area = [float((h >= min_ice).sum()) * cell_m2 / 1e6 for _, h in frames]
+    h0 = hs[0]
+    if snowlines is None:
+        snowlines = [float(np.median((b + h0)[h0 >= min_ice])) if (h0 >= min_ice).any() else float(np.nanmax(b))] * len(frames)
+    z0 = float(np.floor(np.nanmin(b)))
+    return {
+        "name": name,
+        "nx": int(b.shape[1]), "ny": int(b.shape[0]), "dx": float(grid.dx * step),
+        "z0": z0,
+        "bed": np.round(np.nan_to_num(b, nan=z0) - z0).astype(int).ravel().tolist(),  # metres above z0
+        "cells": cells.tolist(),
+        "labels": [str(label) for label, _ in frames],
+        "ice": [np.round(np.where(h >= min_ice, h, 0.0).ravel()[cells]).astype(int).tolist() for h in hs],
+        "volume_million_m3": [round(v, 1) for v in volume],
+        "area_km2": [round(a, 2) for a in area],
+        "snowline_m": [round(float(s)) for s in snowlines],
+        "h_max": round(max(float(h.max()) for h in hs), 1),
+        "min_ice": min_ice,
+    }
 
 
 def field_map(grid: Grid, values: np.ndarray, title: str, colorbar_title: str, colorscale,

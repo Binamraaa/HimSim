@@ -69,6 +69,21 @@ def test_3d_view_is_interactive_and_readable():
     assert all(b.method == "relayout" for b in menus["camera"].buttons)
 
 
+def test_3d_scene_for_the_browser():
+    """The website's three.js view gets plain numbers: heights, ice per year (only where ice ever is), volume, snowline."""
+    grid, bed, h0, mask = _bowl()
+    frames = [("2000", h0), ("2010", 0.6 * h0)]
+    scene = viz.glacier_scene(grid, bed, frames, mask, name="Test Glacier", snowlines=[5200.0, 5260.0])
+    json.dumps(scene)  # plain JSON, no numpy types
+    assert scene["labels"] == ["2000", "2010"] and scene["snowline_m"] == [5200, 5260]
+    assert len(scene["bed"]) == scene["nx"] * scene["ny"] and min(scene["bed"]) == 0  # metres above z0
+    assert all(len(f) == len(scene["cells"]) for f in scene["ice"]) and max(scene["ice"][1]) < max(scene["ice"][0])
+    v0 = float(h0[h0 >= 1].sum()) * grid.dx ** 2 / 1e6
+    assert scene["volume_million_m3"][0] == round(v0, 1) and scene["volume_million_m3"][1] < v0
+    small = viz.glacier_scene(grid, bed, frames, mask, max_cells=20)  # thinned for phones
+    assert max(small["nx"], small["ny"]) <= 20 and small["volume_million_m3"] == scene["volume_million_m3"]
+
+
 def test_hillshade_faces_the_sun():
     z = np.tile(np.arange(10.0)[None, :] * 50.0, (10, 1))  # rises to the east: faces west, away from a SE sun
     flat = viz.hillshade(np.zeros((10, 10)), 50.0)

@@ -84,6 +84,8 @@ the outcome with the science explained. Learning comes first, and **the data alw
       guide swaps names, and Rikha Samba carries an open-data note. Rikha Samba runs on a 150 m grid on the site: at
       50 m its thick ice on steep slopes forces ~5,000 time steps a year (a century takes minutes); at 150 m, ~18.
       3D view: sunlit rock and snow, glacier-ice colours, camera buttons, a change-since-start readout.
+      Website 3D view now drawn with three.js: a model-on-a-table mountain, glossy ice that melts smoothly between
+      saved years, snow that climbs with the snowline, a coral line where the ice started, tap-to-read thickness.
 - [ ] Rikha Samba data still to get: AWS hourly data (request to ICIMOD, RDS.26858) to correct temperature and
       lapse rate; ICIMOD's mass balance dataset (rds.icimod.org, sign-in) for per-band stake balances; raw GPR 2015
       (RDS.36030) for a bed map; Fujita et al. (2001) itself to confirm the 450 mm and its gauge. Then add Rikha Samba

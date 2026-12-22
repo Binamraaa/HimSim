@@ -345,14 +345,27 @@ def overview(slug: str | None = None) -> dict:
     }
 
 
+def _scene(m: Model, frames: list, run, first_year: int) -> dict:
+    """The 3D view's numbers (drawn in the browser with three.js). The snowline is a 5-year running mean, so the
+    snow on the mountain moves smoothly instead of jumping with each year's weather."""
+    years = np.asarray(run.years, dtype=float) + first_year
+    ela = np.asarray(run.ela, dtype=float)
+    ok = np.isfinite(ela)
+    ela = np.convolve(np.where(ok, ela, 0), np.ones(5), "same") / np.maximum(np.convolve(ok, np.ones(5), "same"), 1)
+    snow = np.interp([float(label) for label, _ in frames], years[ok], ela[ok]) if ok.any() else None
+    scene = viz.glacier_scene(m.data.grid, m.data.bed, frames, m.data.mask, name=m.glacier.name,
+                              snowlines=None if snow is None else snow.tolist())
+    scene["kind"] = "glacier3d"
+    return scene
+
+
 @lru_cache(maxsize=8)
 def _past_3d(slug: str = DEFAULT_GLACIER) -> dict:
     m = model(slug)
     start = m.hist.result.scenario.start_year
     frames = [(str(int(round(y)) + start), h) for y, h in zip(m.hist.result.snapshot_years, m.hist.result.snapshots)]
     frames = frames[::2] + ([frames[-1]] if (len(frames) - 1) % 2 else [])
-    return fig_json(viz.glacier_animation(m.data.grid, m.data.bed, frames, m.data.mask, title=f"{m.glacier.name} in ",
-                                          h_max=float(m.data.thickness.max())))
+    return _scene(m, frames, m.hist.result, start)
 
 
 def past_3d(slug: str | None = None) -> dict:
@@ -428,8 +441,7 @@ def _future_3d(key: tuple, slug: str = DEFAULT_GLACIER) -> dict:
     m = model(slug)
     _, run = future(*key, slug)
     frames = [(str(int(round(y)) + m.today), h) for y, h in zip(run.snapshot_years, run.snapshots)]
-    return fig_json(viz.glacier_animation(m.data.grid, m.data.bed, frames, m.data.mask, title=f"{m.glacier.name} in ",
-                                          h_max=float(m.data.thickness.max())))
+    return _scene(m, frames, run, m.today)
 
 
 def future_3d(scenario: ScenarioIn, slug: str | None = None) -> dict:

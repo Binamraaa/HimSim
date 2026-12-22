@@ -87,10 +87,10 @@
     },
     "meet-3d": {
       title: "The glacier in 3D",
-      see: "The real shape of the mountain (grey rock) with the model's ice on top. The ice colour shows its thickness: "
-        + "dark blue is thick, light blue is thin.",
-      read: "Press <strong>▶ Play</strong> to watch the years go by; the year is in the title. Drag to turn the view, scroll or "
-        + "pinch to zoom. The sides show distance in kilometres.",
+      see: "The real shape of the mountain, built like a model on a table, with the model's ice on top. Blue ice is thick, "
+        + "white ice is thin or covered in snow. The coral line shows where the ice reached at the start.",
+      read: "Press <strong>▶ Play</strong> to watch the years go by; the year and the ice left are at the top left. Drag to turn "
+        + "the view, scroll or pinch to zoom, and use Valley, Above and Side to jump the camera. Tap the ice to see how thick it is.",
       means: "Keep an eye on the lowest part, the <strong>tongue</strong>. It is the warmest part of the glacier, so it thins "
         + "and pulls back first.",
     },
@@ -167,9 +167,10 @@
     },
     "future-3d": {
       title: "Your future in 3D",
-      see: "The glacier from today to the end of your run, on the real shape of the mountain. Dark blue ice is thick, "
-        + "light blue is thin.",
-      read: "Press <strong>▶ Play</strong>. Drag to turn the view, scroll or pinch to zoom.",
+      see: "The glacier from today to the end of your run, on the real shape of the mountain. Blue ice is thick, white ice "
+        + "is thin or snowy, and the coral line shows where the ice reaches today.",
+      read: "Press <strong>▶ Play</strong>. Drag to turn the view, scroll or pinch to zoom. Watch the snow on the mountain too: "
+        + "as it warms, the snowline climbs.",
       means: "Compare it with the past on the first page: does the ice thin everywhere, or mostly low down?",
     },
     "future-maps": {
@@ -384,7 +385,7 @@
       title: "Watch the glacier's history",
       task: "Press <strong>▶ Play</strong> under the 3D glacier and watch it from the first survey to today. Which part of the "
         + "glacier changes most?",
-      hint: "The Play button is at the bottom left of the 3D view. You can also drag the time slider next to it.",
+      hint: "The round Play button is at the bottom left of the 3D view. You can also drag the time slider next to it.",
     },
     {
       id: "meet-radar", page: "meet", short: "Find the fair test",
@@ -726,17 +727,18 @@
   }
 
   function bindPlot(id, el) {
-    if (!el.on) return;
     if (id === "past-3d" && !("meet-play" in done)) {
       let frames = 0;
-      el.removeAllListeners?.("plotly_animatingframe");
-      el.on("plotly_animatingframe", () => {
+      if (el._himsimFrame) el.removeEventListener("himsim3d:frame", el._himsimFrame);
+      el._himsimFrame = () => {
         frames += 1;
         if (frames >= 6) complete("meet-play", "The lowest part of the glacier, the <strong>tongue</strong>, thins and pulls "
           + "back the most, because it sits in the warmest air. The high parts change much less. That's why scientists "
           + "watch a glacier's tongue so closely.");
-      });
+      };
+      el.addEventListener("himsim3d:frame", el._himsimFrame);
     }
+    if (!el.on) return;
     if (id === "past-volume" && !("meet-radar" in done)) {
       el.removeAllListeners?.("plotly_hover");
       el.removeAllListeners?.("plotly_click");

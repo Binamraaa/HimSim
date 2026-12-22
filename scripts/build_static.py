@@ -82,7 +82,7 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "web" / "static", OUT)
-    (OUT / "vendor").mkdir()
+    (OUT / "vendor").mkdir(exist_ok=True)  # web/static/vendor already holds three.js
     shutil.copy2(Path(plotly.__file__).parent / "package_data" / "plotly.min.js", OUT / "vendor" / "plotly.min.js")
 
     py = OUT / "py"

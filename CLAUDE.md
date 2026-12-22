@@ -90,7 +90,10 @@ web/api.py                      FastAPI server: routes + input validation only, 
 web/browser.py                  the same /api/... paths for the in-browser site (pyworker.js calls handle())
 web/static/                     index.html, styles.css, app.js: plain JS, no build step; transport.js sends /api calls
                                 to the server or to pyworker.js (Pyodide). Plotly.js from the installed plotly package
-                                (vendor/plotly.min.js, relative path), so it works offline. "Clean glacier"
+                                (vendor/plotly.min.js, relative path), so it works offline. The 3D glacier is
+                                glacier3d.js (an ES module) on vendor/three.min.js: three.js r188 + OrbitControls,
+                                bundled once with esbuild (only the classes glacier3d.js uses; MIT licence beside it).
+                                Rebuild only when upgrading three.js. "Clean glacier"
                                 palette (bg #F6F8FB, blue #1F5FA8, orange #E07A3F for loss, slate #1E2A38).
                                 Phones (≤640 px): `forPhone` in app.js re-lays out the same figures (no toolbar, flat
                                 colour bars, full-width 3D, fixed 2D axes so swipes scroll); tables become cards via
@@ -249,7 +252,8 @@ Yala tests are skipped when DEMs are absent.
 - **New preset:** `PRESETS` (a `ClimateChange`) with a one-sentence student-friendly `notes`. Describe local warming
   relative to *today*; never label local warming with global targets (e.g. "Paris").
 - **Figures:** `viz.py`. `CATEGORICAL` in fixed slot order per scenario (never cycled; the app caps kept runs at 7);
-  `INK` for the modelled past and the "today's climate" baseline; 3D views use `glacier_animation` (Play + slider);
+  `INK` for the modelled past and the "today's climate" baseline; the Streamlit lab's 3D view uses `glacier_animation` (Play + slider); the website's 3D view is three.js
+  (`web/static/glacier3d.js`, fed by `glacier_scene`: plain numbers, only the look is stylised);
   `ICE_RAMP` thickness; `DH_DIVERGING` (red = thinning); neutral greys for terrain; never dual y-axes.
 
 ## Licence

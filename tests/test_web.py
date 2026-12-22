@@ -84,8 +84,9 @@ def test_future_runs_compare_and_validate(client):
 
 
 def test_future_views(client):
-    fig = client.get("/api/future-3d", params={"warming": 2.0}).json()
-    assert fig["frames"] and fig["layout"]["sliders"]
+    scene = client.get("/api/future-3d", params={"warming": 2.0}).json()  # numbers for the three.js view
+    assert scene["kind"] == "glacier3d" and len(scene["ice"]) == len(scene["labels"]) == len(scene["volume_million_m3"])
+    assert len(scene["bed"]) == scene["nx"] * scene["ny"] and scene["volume_million_m3"][-1] < scene["volume_million_m3"][0]
     maps = client.get("/api/future-maps", params={"warming": 2.0, "year": 2061}).json()
     assert maps["year"] in range(2025, 2101) and maps["thickness_figure"]["data"] and maps["change_figure"]["data"]
 

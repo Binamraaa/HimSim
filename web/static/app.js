@@ -91,7 +91,24 @@
     }
   }
 
+  // The 3D glacier is drawn with three.js (glacier3d.js, a module that loads alongside this script).
+  const threeReady = new Promise((resolve) => {
+    if (window.HimSim3D) resolve();
+    else window.addEventListener("himsim3d-ready", resolve, { once: true });
+  });
+  const views3d = new Map();
+
+  async function show3d(id, scene) {
+    await threeReady;
+    const el = document.getElementById(id);
+    if (!el || !scene) return;
+    views3d.get(id)?.destroy();
+    views3d.set(id, window.HimSim3D.mount(el, scene));
+    emit("plotted", { id, el });
+  }
+
   async function plot(id, fig, extra) {
+    if (fig && fig.kind === "glacier3d") return show3d(id, fig);
     await plotlyReady;
     const el = document.getElementById(id);
     if (!el || !fig) return;

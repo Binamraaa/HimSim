@@ -167,7 +167,7 @@ as a Docker server (FastAPI) instead.
 | `himsim/glacier/` | mass balance, SIA ice flow, initial thickness, time stepping, sites, history replay, validation |
 | `himsim/climate/` | Kyanjin climate record, ICIMOD weather-station readers and quality control, Open-Meteo client |
 | `himsim/grid.py`, `himsim/dem.py` | model grid, DEM reprojection, open DEMs (Copernicus GLO-30, SRTM), geoid conversion |
-| `himsim/viz.py` | all Plotly figures |
+| `himsim/viz.py` | all Plotly figures, and the numbers for the website's three.js 3D view |
 | `web/` | student website: plain HTML/CSS/JS, one logic module (`core.py`) served by FastAPI *or* run in the browser |
 | `app/` | Streamlit teacher lab + the "How it works" explainer |
 | `tests/` | physics, data and website tests |
@@ -224,7 +224,7 @@ share its source under the same licence. The data listed below keep their own li
   (Yala factors, Table S4); sunshine, albedo and snow ageing (albedo + snow-depth sensor) from the ICIMOD Yala
   Glacier AWS, snowfall frequency from the Yala Base Camp gauge. Snow-ageing curve: Oerlemans & Knap (1998),
   J. Glaciol. 44(147), 231–238, doi:10.1017/S0022143000002574.
-- In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT).
+- In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT); [three.js](https://threejs.org) (MIT) for the 3D glacier, bundled in `web/static/vendor/`.
 
 ## Acknowledgements
 
