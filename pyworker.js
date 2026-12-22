@@ -22,7 +22,7 @@ async function start() {
   const manifest = await (await fetch("py/manifest.json")).json();
   const micropip = py.pyimport("micropip");
   await micropip.install(manifest.wheels.map((w) => new URL("py/" + w, self.location.href).href));
-  progress("Loading Yala Glacier…");
+  progress("Loading the glacier…");
   const zip = await (await fetch("py/" + manifest.code)).arrayBuffer();
   py.unpackArchive(zip, "zip", { extractDir: "/home/pyodide/himsim-app" });
   py.runPython(`

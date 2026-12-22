@@ -31,6 +31,23 @@
   // ------------------------------------------------------------ what the page currently shows (from app.js events)
   const ctx = { page: "meet", overview: null, future: null, view: "compare", reality: null };
   const site = () => ctx.overview && ctx.overview.site;
+
+  // The guide is written about Yala. For another glacier, swap the names in what it shows, from the overview the
+  // API sent (or, before it arrives, from the slug in the address).
+  const SHORT = { yala: "Yala", "rikha-samba": "Rikha Samba" };
+  function swap(html) {
+    const slug = (site() && site().slug) || (window.himsim && window.himsim.glacier && window.himsim.glacier()) || "yala";
+    if (slug === "yala" || typeof html !== "string") return html;
+    const s = site();
+    const short = (s && s.short) || SHORT[slug] || "this glacier";
+    return html
+      .replace(/Yala Glacier/g, (s && s.name) || `${short} Glacier`)
+      .replace(/Nepal's Langtang valley/g, s ? s.place : "Nepal")
+      .replace(/for over 40 years/g, "on the ground since 2011")
+      .replace(/the first survey( map)?/g, `the ${s ? s.start_year : "first"} map`)
+      .replace(/Kyanjin/g, (s && s.village) || "the valley")
+      .replace(/Yala/g, short);
+  }
   const rowOf = (d, name) => d.table.find((r) => r.scenario === name);
   const seriesOf = (d, name) => d.series.find((s) => s.name === name);
   const outcomeOf = (r) => (r.gone_by
@@ -70,10 +87,10 @@
     },
     "meet-3d": {
       title: "The glacier in 3D",
-      see: "The real shape of the mountain (grey rock) with the model's ice on top. The ice colour shows its thickness: "
-        + "dark blue is thick, light blue is thin.",
-      read: "Press <strong>▶ Play</strong> to watch the years go by; the year is in the title. Drag to turn the view, scroll or "
-        + "pinch to zoom. The sides show distance in kilometres.",
+      see: "The real shape of the mountain, built like a model on a table, with the model's ice on top. Blue ice is thick, "
+        + "white ice is thin or covered in snow. The coral line shows where the ice reached at the start.",
+      read: "Press <strong>▶ Play</strong> to watch the years go by; the year and the ice left are at the top left. Drag to turn "
+        + "the view, scroll or pinch to zoom, and use Valley, Above and Side to jump the camera. Tap the ice to see how thick it is.",
       means: "Keep an eye on the lowest part, the <strong>tongue</strong>. It is the warmest part of the glacier, so it thins "
         + "and pulls back first.",
     },
@@ -150,9 +167,10 @@
     },
     "future-3d": {
       title: "Your future in 3D",
-      see: "The glacier from today to the end of your run, on the real shape of the mountain. Dark blue ice is thick, "
-        + "light blue is thin.",
-      read: "Press <strong>▶ Play</strong>. Drag to turn the view, scroll or pinch to zoom.",
+      see: "The glacier from today to the end of your run, on the real shape of the mountain. Blue ice is thick, white ice "
+        + "is thin or snowy, and the coral line shows where the ice reaches today.",
+      read: "Press <strong>▶ Play</strong>. Drag to turn the view, scroll or pinch to zoom. Watch the snow on the mountain too: "
+        + "as it warms, the snowline climbs.",
       means: "Compare it with the past on the first page: does the ice thin everywhere, or mostly low down?",
     },
     "future-maps": {
@@ -273,14 +291,14 @@
     if (!g) return;
     let means = null;
     try { means = val(g.means); } catch (err) { console.warn("guide", err); }
-    pop.innerHTML = `
+    pop.innerHTML = swap(`
       <div class="gp-head"><span class="gp-eyebrow">What am I looking at?</span>
         <button type="button" class="gp-close" aria-label="Close">×</button></div>
       <h3>${val(g.title)}</h3>
       ${g.see ? `<p>${val(g.see)}</p>` : ""}
       ${g.read ? `<p><span class="gp-label">How to read it</span>${val(g.read)}</p>` : ""}
       ${means ? `<div class="gp-means"><span class="gp-label">What it means</span>${means}</div>` : ""}
-      ${pin ? "" : `<p class="gp-foot">Tips on hover are on. To stop them, open <strong>Guide</strong> at the top.</p>`}`;
+      ${pin ? "" : `<p class="gp-foot">Tips on hover are on. To stop them, open <strong>Guide</strong> at the top.</p>`}`);
     if (current && current !== el) current.classList.remove("guide-focus");
     current = el;
     pinned = pin;
@@ -367,10 +385,11 @@
       title: "Watch the glacier's history",
       task: "Press <strong>▶ Play</strong> under the 3D glacier and watch it from the first survey to today. Which part of the "
         + "glacier changes most?",
-      hint: "The Play button is at the bottom left of the 3D view. You can also drag the time slider next to it.",
+      hint: "The round Play button is at the bottom left of the 3D view. You can also drag the time slider next to it.",
     },
     {
       id: "meet-radar", page: "meet", short: "Find the fair test",
+      needs: () => !ctx.overview || ctx.overview.radar.length > 0, // a glacier with a radar volume to compare
       show: ['[data-guide="meet-volume"]'],
       title: "Find the measurement the model never saw",
       task: "In <strong>How much ice is left?</strong>, find the green diamond and hover over it (or tap it) to read its value.",
@@ -440,6 +459,7 @@
     },
     {
       id: "t-bands", page: "trust", short: "Where it thins",
+      needs: () => !ctx.reality || !!ctx.reality.bands_figure, // only glaciers with survey maps
       show: ['[data-guide="trust-bands"]'],
       title: "Where does the model go wrong?",
       task: "In <strong>Where on the glacier did the ice thin?</strong>, at which height are the model and the survey maps "
@@ -481,7 +501,7 @@
       + "is what it gets right. That's why its futures are \"what if\" experiments, not forecasts of a particular year.",
   };
 
-  const missionsOn = (page) => MISSIONS.filter((m) => m.page === page);
+  const missionsOn = (page) => MISSIONS.filter((m) => m.page === page && (!m.needs || m.needs()));
   const doneCount = (list = MISSIONS) => list.filter((m) => m.id in done).length;
 
   function renderMissions() {
@@ -492,7 +512,7 @@
       const sel = list.find((m) => m.id === selected[page]) || list.find((m) => !(m.id in done)) || list[0];
       selected[page] = sel.id;
       const isDone = sel.id in done;
-      box.innerHTML = `
+      box.innerHTML = swap(`
         <header class="missions-head">
           <div class="missions-title">
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/></svg>
@@ -516,7 +536,7 @@
           ${!isDone && sel.hint ? `<details class="mission-hint"><summary>Still stuck? Get a hint</summary><p>${sel.hint}</p></details>` : ""}
           ${!isDone && !sel.think ? `<p class="mission-status"><span class="dot"></span>Just do it on the page: this mission ticks itself off when you've done it.</p>` : ""}
           ${isDone ? `<div class="mission-found"><span class="gp-label">What you discovered</span>${done[sel.id]}</div>` : ""}
-        </div>`;
+        </div>`);
       const tabs = $(".mission-tabs", box); // on phones the tabs are one row you can swipe: keep the chosen one in view
       const chosen = $(".mission-tab[aria-selected=\"true\"]", box);
       if (tabs && chosen && tabs.scrollWidth > tabs.clientWidth) tabs.scrollLeft = chosen.offsetLeft - tabs.offsetLeft - 16;
@@ -589,7 +609,7 @@
 
   function showDiscovery(m) {
     const next = nextMission(m);
-    disc.innerHTML = `
+    disc.innerHTML = swap(`
       <div class="disc-head"><span class="disc-check" aria-hidden="true">✓</span><span class="gp-eyebrow">Mission complete · `
       + `${doneCount()} of ${MISSIONS.length}</span><button type="button" class="gp-close" aria-label="Close">×</button></div>
       <h3>${esc(m.title)}</h3>
@@ -598,7 +618,7 @@
         ${next ? `<button type="button" class="btn btn-primary" data-next="${next.id}">Next mission${next.page !== m.page ? `: ${esc(PAGE_NAMES[next.page])}` : ""} →</button>`
           : `<span class="disc-all">You've done every mission. Well done!</span>`}
         <button type="button" class="btn" data-close-disc>Close</button>
-      </div>`;
+      </div>`);
     disc.hidden = false;
   }
   disc.addEventListener("click", (e) => {
@@ -707,17 +727,18 @@
   }
 
   function bindPlot(id, el) {
-    if (!el.on) return;
     if (id === "past-3d" && !("meet-play" in done)) {
       let frames = 0;
-      el.removeAllListeners?.("plotly_animatingframe");
-      el.on("plotly_animatingframe", () => {
+      if (el._himsimFrame) el.removeEventListener("himsim3d:frame", el._himsimFrame);
+      el._himsimFrame = () => {
         frames += 1;
         if (frames >= 6) complete("meet-play", "The lowest part of the glacier, the <strong>tongue</strong>, thins and pulls "
           + "back the most, because it sits in the warmest air. The high parts change much less. That's why scientists "
           + "watch a glacier's tongue so closely.");
-      });
+      };
+      el.addEventListener("himsim3d:frame", el._himsimFrame);
     }
+    if (!el.on) return;
     if (id === "past-volume" && !("meet-radar" in done)) {
       el.removeAllListeners?.("plotly_hover");
       el.removeAllListeners?.("plotly_click");
@@ -775,7 +796,7 @@
   function renderTour() {
     const t = TOUR[tour.step];
     const last = tour.step === TOUR.length - 1;
-    tourCard.innerHTML = `
+    tourCard.innerHTML = swap(`
       <button type="button" class="gp-close tour-skip" data-tour="close" aria-label="Close the tour">×</button>
       <div class="tour-art">${t.art}</div>
       <p class="gp-eyebrow">Step ${tour.step + 1} of ${TOUR.length}</p>
@@ -788,7 +809,7 @@
           ${tour.step ? `<button type="button" class="btn" data-tour="back">Back</button>` : `<button type="button" class="btn btn-ghost" data-tour="close">Skip</button>`}
           <button type="button" class="btn btn-primary" data-tour="${last ? "close" : "next"}">${last ? "Start exploring" : "Next"}</button>
         </div>
-      </div>`;
+      </div>`);
     $(".tour-buttons .btn-primary", tourCard).focus({ preventScroll: true });
   }
 
@@ -850,11 +871,11 @@
     $("#guide-badge").textContent = `${doneCount()}/${MISSIONS.length}`;
     $("#tips-switch").setAttribute("aria-checked", String(tipsOn()));
     $("#tips-row").hidden = !canHover;
-    $("#menu-missions").innerHTML = PAGES.map((p) => {
+    $("#menu-missions").innerHTML = swap(PAGES.map((p) => {
       const list = missionsOn(p);
       return `<a href="#${p}" data-menu-page="${p}"><span>${esc(PAGE_NAMES[p])}</span><span class="mm-count${doneCount(list) === list.length ? " all" : ""}">`
         + `${doneCount(list)}/${list.length} done</span><span class="mm-go" aria-hidden="true">→</span></a>`;
-    }).join("");
+    }).join(""));
   }
   menuBtn?.addEventListener("click", (e) => {
     e.stopPropagation();
