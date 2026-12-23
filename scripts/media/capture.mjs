@@ -30,17 +30,18 @@ await page.evaluateOnNewDocument(() => {
 });
 await page.setViewport({ width: 1280, height: 800, deviceScaleFactor: 1.5 });
 await page.goto(URL, { waitUntil: "domcontentloaded" });
-await page.waitForFunction(() => document.querySelectorAll("#page-meet .js-plotly-plot").length >= 2, { timeout: 180000 });
+await page.waitForFunction(() => document.querySelector("#past-volume.js-plotly-plot") && document.querySelector("#past-3d canvas"), { timeout: 60000 });
 await sleep(2500);
 
 async function clip(fromSel, toSel, file) {
-  await page.$eval(fromSel, (e) => e.scrollIntoView({ block: "start" }));
-  await page.evaluate(() => window.scrollBy(0, -90));
-  await sleep(700);
+  // jump, not a smooth scroll: the 3D view only draws while it is on screen
+  await page.$eval(fromSel, (e) => window.scrollTo({ top: e.getBoundingClientRect().top + window.scrollY - 90, behavior: "instant" }));
+  await sleep(2500);
   const a = await (await page.$(fromSel)).boundingBox();
   const b = await (await page.$(toSel)).boundingBox();
+  const top = await page.evaluate(() => window.scrollY); // boxes are measured from the window, clips from the page top
   await page.screenshot({ path: path.join(IMG, file), captureBeyondViewport: true,
-    clip: { x: Math.max(0, a.x - 12), y: a.y - 12, width: a.width + 24, height: b.y + b.height - a.y + 24 } });
+    clip: { x: Math.max(0, a.x - 12), y: top + a.y - 12, width: a.width + 24, height: b.y + b.height - a.y + 24 } });
 }
 await clip("#page-meet .grid-3-2", "#page-meet .grid-3-2", "meet-history.png");
 await page.evaluate(() => (location.hash = "future"));
@@ -66,7 +67,7 @@ const rec = await page.screencast({ path: path.join(OUT, "demo.webm") }); // nee
 await sleep(2500);
 await glide("#page-meet .grid-3-2");
 await sleep(800);
-await page.evaluate(() => document.querySelector("#page-meet .updatemenu-button")?.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+await page.evaluate(() => document.querySelector("#past-3d .g3d-play").click());
 await sleep(9500);
 await page.evaluate(() => { location.hash = "future"; window.scrollTo(0, 0); });
 await sleep(1500);
