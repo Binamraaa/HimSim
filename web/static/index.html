@@ -6,20 +6,27 @@
   <title>HimSim · Yala Glacier</title>
   <meta name="description" content="Explore Yala Glacier in Nepal: replay 44 years of real history, then choose the climate and see what happens to the ice.">
   <meta name="author" content="Binamra Bhusal">
+  <script>
+    // The old GitHub address forwards to the new one, keeping the page and query. Runs only on github.io, so it cannot loop.
+    if (location.hostname === "binamraaa.github.io") {
+      location.replace("https://himsim.binamrabhusal.com.np" + location.pathname.replace(/^\/HimSim/i, "")
+        + location.search + location.hash);
+    }
+  </script>
   <!-- Link previews (LinkedIn, Slack, X...). Crawlers need absolute URLs. The card shows numbers from the standard
        run (63 % lost 1981-2025; +2 °C by 2100 -> gone ~2073): re-capture it if the model changes (scripts/media). -->
-  <link rel="canonical" href="https://binamraaa.github.io/HimSim/">
+  <link rel="canonical" href="https://himsim.binamrabhusal.com.np/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HimSim">
-  <meta property="og:url" content="https://binamraaa.github.io/HimSim/">
+  <meta property="og:url" content="https://himsim.binamrabhusal.com.np/">
   <meta property="og:title" content="HimSim: what happens to a Himalayan glacier as the climate warms?">
   <meta property="og:description" content="A free glacier simulator for students: replay 44 years of a real Himalayan glacier, then choose the climate and see what happens to the ice.">
-  <meta property="og:image" content="https://binamraaa.github.io/HimSim/social-card.png">
+  <meta property="og:image" content="https://himsim.binamrabhusal.com.np/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="627">
   <meta property="og:image:alt" content="HimSim: Yala Glacier's modelled ice volume from 1981 to 2100, with 2 °C more warming by 2100">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://binamraaa.github.io/HimSim/social-card.png">
+  <meta name="twitter:image" content="https://himsim.binamrabhusal.com.np/social-card.png">
   <meta name="theme-color" content="#1F5FA8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L17 18 L21 12 L30 28 Z' fill='%231F5FA8'/%3E%3Cpath d='M12 10 L15.2 15.8 L13 15 L10.6 17.4 L9.6 14.6 Z M21 12 L23.6 16.6 L21.8 16 L20 17.6 L19.6 14.4 Z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
@@ -82,6 +89,7 @@
         <div class="hero-figure" data-guide="meet-lost">
           <button type="button" class="guide-btn guide-corner" data-guide-open="meet-lost" aria-label="What am I looking at?" title="What am I looking at?">?</button>
           <div class="big-number"><span id="hero-lost">…</span><small>of its ice lost<br><span id="hero-since"></span></small></div>
+          <p class="hero-range" id="hero-range"></p>
         </div>
         <svg class="hero-mountains" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 220 L0 150 L120 90 L210 140 L330 40 L420 110 L520 70 L640 150 L760 30 L880 120 L980 80 L1100 140 L1200 100 L1200 220 Z" fill="#dbe7f5"/>
@@ -107,7 +115,7 @@
         <article class="card" data-guide="meet-volume">
           <header class="card-head">
             <h2>How much ice is left? <button type="button" class="guide-btn" data-guide-open="meet-volume" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2>
-            <p>The model's ice volume, year by year. The green diamond is a radar measurement the model never saw.</p>
+            <p>The model's ice volume, year by year.<span id="volume-radar" hidden> The green diamond is a radar measurement the model never saw.</span></p>
           </header>
           <div class="plot" id="past-volume"><div class="skeleton"></div></div>
           <p class="note" id="radar-note"></p>
@@ -150,6 +158,7 @@
             <div class="control-top"><span><label for="precip">Rain and snow</label> <button type="button" class="guide-btn" data-guide-open="future-precip" aria-label="What am I looking at?" title="What am I looking at?">?</button></span><output id="precip-out">±0 %</output></div>
             <input type="range" id="precip" min="-50" max="50" step="5" value="0">
             <div class="range-ends"><span>50 % drier</span><span>50 % wetter</span></div>
+            <p class="hint" id="precip-hint"></p>
           </div>
           <div class="control" data-guide="future-mode">
             <span class="control-label"><span id="mode-label">How does the change arrive?</span> <button type="button" class="guide-btn" data-guide-open="future-mode" aria-label="What am I looking at?" title="What am I looking at?">?</button></span>
@@ -255,6 +264,11 @@
           <p class="note" id="trust-bands-note">The model thins the lowest part of the glacier (the tongue) a little too much and gets the upper part about right.</p>
         </article>
       </div>
+      <article class="card">
+        <header class="card-head"><h2>What is measured, and what is assumed?</h2>
+          <p>A model needs numbers that nobody has measured. These are the ones behind this glacier.</p></header>
+        <ul class="assumptions" id="trust-assumptions"></ul>
+      </article>
       <article class="card" data-guide="trust-weather">
         <header class="card-head"><h2 id="trust-weather-title">Does the model's weather match the real weather stations? <button type="button" class="guide-btn" data-guide-open="trust-weather" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2></header>
         <div class="grid grid-2 align-start">
@@ -301,8 +315,8 @@
 
   <footer class="footer">
     <p><strong>HimSim</strong> is free software (AGPL-3.0): <a href="https://github.com/Binamraaa/HimSim" rel="noopener">source
-      code and data credits on GitHub</a>. Every number on this site traces to a cited measurement or a documented
-      calculation: see <a href="#trust">Can we trust it?</a> and <a href="#learn">Learn more</a>.</p>
+      code and data credits on GitHub</a>. Every result here comes from a model. What was measured, and what
+      is estimated or assumed, is listed in <a href="#trust">Can we trust it?</a> and <a href="#learn">Learn more</a>.</p>
     <p class="muted">Teachers: every model setting is in the HimSim lab, which you can run on your own computer from the
       source code (see the README).</p>
     <p class="muted">Made by <a href="https://www.linkedin.com/in/binamra-bhusal-172085175" rel="noopener">Binamra Bhusal</a>.

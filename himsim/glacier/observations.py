@@ -11,11 +11,16 @@ Grading rule (shown to students in the app):
 - inside the stated uncertainty or range, or within 10 % when the source states none -> "matches"
 - otherwise within 25 % of the measured value                                       -> "close"
 - otherwise                                                                         -> "off"
+A snowline is a height above sea level, so a percentage says nothing about it (25 % of 5800 m is 1450 m). For
+heights, "close" means within ``HEIGHT_CLOSE_M`` metres of the measured range, and anything further is "off".
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+
+
+HEIGHT_CLOSE_M = 100.0  # about what half a degree of warming does to the snowline
 
 
 @dataclass(frozen=True)
@@ -45,6 +50,9 @@ class Measurement:
         inside = rng[0] <= model <= rng[1] if rng is not None else abs(model - self.value) <= 0.10 * abs(self.value)
         if inside:
             return "matches"
+        if self.kind == "ela":
+            low, high = rng if rng is not None else (self.value, self.value)
+            return "close" if low - HEIGHT_CLOSE_M <= model <= high + HEIGHT_CLOSE_M else "off"
         if abs(model - self.value) <= 0.25 * abs(self.value):
             return "close"
         return "off"
@@ -140,7 +148,7 @@ RIKHA_SAMBA_TARGET = MassBalanceTarget(-0.44, 0.14, 2000, 2020, HUGONNET_2021)
 RIKHA_SAMBA_MEASUREMENTS: tuple[Measurement, ...] = (
     Measurement(
         "How thick was the ice at its thickest, measured with radar in 2015?", "max_thickness", 178.0, "m",
-        GILBERT_2020 + " (also in " + STUMM_2021.split(":")[0] + ")",
+        GILBERT_2020 + " (also in Stumm et al. 2021)",
         params=(("year", 2015),), uncertainty=2.0,
         why_off="The model has no radar map of the bed. It estimates the starting thickness from the surface slope, "
                 "so its deepest point can be in the wrong place or have the wrong depth.",
@@ -159,6 +167,25 @@ RIKHA_SAMBA_MEASUREMENTS: tuple[Measurement, ...] = (
     Measurement(
         "Average snowline (ELA) 2011–2021", "ela", 5829.0, "m", GURUNG_2023,
         params=(("first", 2012), ("last", 2021)), uncertainty=54.0,
+    ),
+    Measurement(
+        "How fast melting increases going down the glacier, near the snowline", "smb_gradient", 0.36,
+        "m w.e. per 100 m", STUMM_2021, params=(("first", 2012), ("last", 2017)),
+    ),
+    Measurement(
+        "… and on the lowest part of the glacier (the tongue)", "smb_gradient_band", 1.48,
+        "m w.e. per 100 m", STUMM_2021, params=(("first", 2012), ("last", 2017), ("z_low", 5400.0), ("z_high", 5600.0)),
+        uncertainty=0.25,
+        # Stumm et al. give the mean and the standard deviation between years for "the lower ablation area"; the
+        # 5400-5600 m band is HimSim's reading of that (the glacier's lowest 200 m).
+        why_off="On the real tongue, melt grows much faster on the way down than in the model. The model's melt depends "
+                "on air temperature only, so it misses the extra sunshine that dark, bare ice soaks up.",
+    ),
+    Measurement(
+        "Glacier area in 2010 (satellite image)", "area", 5.7, "km²", STUMM_2021,
+        params=(("year", 2010),),
+        why_off="The model starts from the 2000 inventory outline (6.50 km²), which includes steep snowy slopes "
+                "that the stake team's maps leave out, and it counts any ice thicker than 1 m as glacier.",
     ),
     Measurement(
         "Glacier area in 2020 (satellite image)", "area", 5.62, "km²", GURUNG_2023,

@@ -14,7 +14,7 @@ import { fileURLToPath, pathToFileURL } from "url";
 import puppeteer from "puppeteer-core";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
-const URL = process.argv[2] || "https://binamraaa.github.io/HimSim/";
+const URL = process.argv[2] || "https://himsim.binamrabhusal.com.np/";
 const CHROME = process.env.CHROME || "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const IMG = path.join(ROOT, "docs", "images");
 const OUT = path.join(ROOT, "dist", "linkedin");

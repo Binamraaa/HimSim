@@ -336,16 +336,19 @@ def volume_story(past: pd.DataFrame, futures: dict[str, pd.DataFrame], colors: d
 
     ``past`` and each future frame come from ``RunResult.to_frame``. ``measured`` adds field
     estimates as (year, value_km3, upper_error_km3, label) markers. ``baseline`` is drawn dashed in INK.
+
+    Every point is the ice at the *start* of the year on the axis. ``today`` is the last year of weather, so the
+    past ends, and the futures begin, at the start of ``today + 1``.
     """
     fig = go.Figure()
     fig.add_trace(go.Scatter(x=past["calendar_year"], y=past["volume_km3"] * 1000, mode="lines", name="The past (model)",
-                             line=dict(color=INK, width=3), hovertemplate="%{x:.0f}: %{y:.0f} million m³<extra></extra>"))
+                             line=dict(color=INK, width=3), hovertemplate="Start of %{x:.0f}: %{y:.0f} million m³<extra></extra>"))
     for name, df in futures.items():
         is_base = name == baseline
         fig.add_trace(go.Scatter(
-            x=df["calendar_year"], y=df["volume_km3"] * 1000, mode="lines", name=name,
+            x=df["calendar_year"] + 1, y=df["volume_km3"] * 1000, mode="lines", name=name,
             line=dict(color=INK if is_base else colors.get(name, CATEGORICAL[0]), width=2, dash="dash" if is_base else None),
-            hovertemplate=f"{name}<br>%{{x:.0f}}: %{{y:.0f}} million m³<extra></extra>"))
+            hovertemplate=f"{name}<br>Start of %{{x:.0f}}: %{{y:.0f}} million m³<extra></extra>"))
     for year, value, up, label in measured:
         fig.add_trace(go.Scatter(x=[year], y=[value * 1000], mode="markers", name=label,
                                  marker=dict(symbol="diamond", size=12, color=CATEGORICAL[2],
@@ -354,8 +357,8 @@ def volume_story(past: pd.DataFrame, futures: dict[str, pd.DataFrame], colors: d
                                               color=CATEGORICAL[2], thickness=2, width=6),
                                  hovertemplate=f"{label}<br>%{{x}}: %{{y:.0f}} million m³<extra></extra>"))
     if today is not None:
-        fig.add_vline(x=today, line=dict(color="rgba(128,128,128,0.6)", width=1, dash="dot"))
-        fig.add_annotation(x=today, y=1.0, yref="paper", text="today", showarrow=False, yshift=10, font=dict(size=12))
+        fig.add_vline(x=today + 1, line=dict(color="rgba(128,128,128,0.6)", width=1, dash="dot"))
+        fig.add_annotation(x=today + 1, y=1.0, yref="paper", text="today", showarrow=False, yshift=10, font=dict(size=12))
     fig.update_layout(height=430, hovermode="x unified", yaxis_title="Ice in the glacier (million m³)",
                       legend=dict(orientation="h", y=-0.15), **_LAYOUT)
     fig.update_yaxes(gridcolor=GRID, rangemode="tozero")

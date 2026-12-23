@@ -524,7 +524,7 @@ body.no-scroll { overflow: hidden; }
   .stats-3, .score { grid-template-columns: 1fr; }
   .card { padding: 16px; }
   .explainer { padding: 20px 18px; }
-  .plot-3d { min-height: 420px; }
+  .plot-3d { min-height: 540px; } /* the picture plus the controls under it (glacier3d.js, narrow views) */
   .btn-ghost { margin-left: 0; }
   .discovery { right: 16px; bottom: 16px; }
   .tour-card { padding: 18px 18px 16px; }
@@ -584,4 +584,23 @@ body.no-scroll { overflow: hidden; }
 }
 @media (max-width: 359px) {
   .guide-badge { display: none; } /* missions done: still shown in the guide menu */
+}
+
+/* ---------- honesty about numbers: the range beside the headline, and the list of assumptions */
+.hero-range { margin: 10px 0 0; max-width: 32ch; color: var(--ink-2); font-size: .85rem; line-height: 1.4; }
+.assumptions { list-style: none; margin: 0; padding: 0; }
+.assumptions li { display: grid; grid-template-columns: 104px 1fr; gap: 14px; padding: 12px 0; border-top: 1px solid var(--line); line-height: 1.5; }
+.assumptions li:first-child { border-top: 0; }
+.tag { justify-self: start; align-self: start; padding: 3px 10px; border-radius: 999px; font-size: .78rem; font-weight: 700; background: var(--surface-2); color: var(--ink-2); }
+.tag-measured { background: #e2f4ec; color: #13694a; }
+.tag-assumed, .tag-uncertain { background: #fdeee4; color: #97451a; }
+.tag-estimated, .tag-borrowed { background: #fbf0d9; color: #7a5410; }
+.tag-adjusted { background: var(--primary-soft); color: var(--primary); }
+@media (max-width: 560px) { .assumptions li { grid-template-columns: 1fr; gap: 6px; } }
+
+/* laptops: "Meet Rikha Samba" is longer than "Meet Yala"; tighten the menu so "Learn more" isn't cut off */
+@media (min-width: 861px) and (max-width: 1500px) {
+  .topbar-inner { gap: 14px; }
+  .steps { gap: 2px; }
+  .steps a { padding: 8px 10px; gap: 6px; }
 }

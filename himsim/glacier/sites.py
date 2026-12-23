@@ -49,6 +49,9 @@ class GlacierSite:
     # differenced reliably names a satellite mass balance instead and sets ``dem_changes_usable`` to False.
     calibration_target: MassBalanceTarget | None = None
     dem_changes_usable: bool = True
+    # How the starting ice thickness treats cells at the glacier's edge (``thickness.fitted_slope``). On for coarse
+    # grids. Yala (50 m) keeps the older estimate: it is the one checked against the 1982-2009 thickness measurements.
+    edge_aware_thickness: bool = False
     # Satellite thinning-rate maps (m of surface change per year), (first, last) year -> file in DATA_ROOT.
     # Checked by ``validation.thinning_map_checks`` when the files are present; never redistributed.
     thinning_maps: tuple[tuple[tuple[int, int], str], ...] = ()
@@ -111,6 +114,7 @@ RIKHA_SAMBA = GlacierSite(
     # thinning rate here, so the model is tuned to the satellite mass balance of Hugonnet et al. (2021).
     calibration_target=RIKHA_SAMBA_TARGET,
     dem_changes_usable=False,
+    edge_aware_thickness=True,  # 150 m cells: without it the snout starts over 100 m thick and a hole opens above it
     # NASA/NSIDC HMA_Glacier_dH v1 (Maurer et al. 2019, doi:10.5067/GGGSQ06ZR0R8), KH-9 Hexagon and ASTER, 30 m.
     # Free with a NASA Earthdata account; download steps in docs/rikha_samba.md. Saved under these names.
     thinning_maps=(((1975, 2000), "rikha_samba/hma_dh_1975_2000.tif"),
@@ -222,7 +226,7 @@ def load_site(site: GlacierSite, dx: float = 50.0, thickness_method: str = "scal
     terrain = fill_gaps(terrain)
 
     surface = np.where(mask, observed[site.start_year], terrain)
-    thickness = initial_thickness(surface, mask, dx, thickness_method)
+    thickness = initial_thickness(surface, mask, dx, thickness_method, edge_aware=site.edge_aware_thickness)
     return SiteData(site=site, grid=grid, surface=surface, bed=surface - thickness, thickness=thickness,
                     mask=mask, ice_domain=ice_domain_mask(surface, mask), observed=observed, notes=notes)
 

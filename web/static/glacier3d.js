@@ -73,7 +73,12 @@ const css = `
 .g3d-hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:8px 14px;font-size:13px;
   pointer-events:none;transition:opacity .6s;white-space:nowrap}
 .g3d-fallback{padding:40px 20px;text-align:center;color:#4a5868}
-/* narrow views (phones, or a narrow column): smaller chips, a one-line legend */
+/* narrow views (phones, or a narrow column): smaller chips, a one-line legend, and the legend, credit and Play bar
+   under the picture instead of on it, so they never cover the glacier (--g3d-view: picture height, set in resize) */
+.g3d-narrow{background:#eef4fa}
+.g3d-narrow canvas{height:var(--g3d-view,100%)!important;
+  background:linear-gradient(180deg,#8ec3ee 0%,#c4e0f6 48%,#e9f2f9 100%)}
+.g3d-narrow .g3d-hint{top:calc(var(--g3d-view,100%) / 2)}
 .g3d-narrow .g3d-ui{inset:8px}
 .g3d-narrow .g3d-year{min-width:0;padding:6px 10px 8px}
 .g3d-narrow .g3d-yr{font-size:22px}
@@ -587,6 +592,7 @@ function mount(el, scene) {
   const $ = (s) => root.querySelector(s);
   const yrEl = $(".g3d-yr"), subEl = $(".g3d-sub"), snowEl = $(".g3d-snow"), fill = $(".g3d-fill"), range = $(".g3d-range");
   const playBtn = $(".g3d-play"), tip = $(".g3d-tip"), hint = $(".g3d-hint"), needle = $(".g3d-compass svg"), creditEl = $(".g3d-credit");
+  const bottomEl = $(".g3d-bottom");
   const PLAY = `<svg viewBox="0 0 16 16"><path d="M4 2.5v11l9.5-5.5z"/></svg>`;
   const PAUSE = `<svg viewBox="0 0 16 16"><path d="M3.5 2.5h3.2v11H3.5zM9.3 2.5h3.2v11H9.3z"/></svg>`;
   playBtn.innerHTML = PLAY;
@@ -621,7 +627,7 @@ function mount(el, scene) {
     const vol = nF < 2 ? scene.volume_million_m3[0] : lerp(scene.volume_million_m3, t);
     const pct = 100 * vol / (scene.volume_million_m3[0] || 1);
     yrEl.textContent = String(year);
-    subEl.textContent = `${fmt(vol)} million m³ of ice · ${Math.round(pct)}% of ${years[0]}`;
+    subEl.textContent = `${scene.when ? `${scene.when}: ` : ""}${fmt(vol)} million m³ of ice · ${Math.round(pct)}% of ${years[0]}`;
     snowEl.textContent = `Snowline ${fmt(snowline)} m`;
     fill.style.width = `${clamp(pct, 0, 100)}%`;
     range.value = String(t);
@@ -679,18 +685,22 @@ function mount(el, scene) {
   // ---------------------------------------------------------------- loop
   let dirty = true, visible = true, raf = 0, alive = true;
   function resize() {
-    const w = root.clientWidth || 600, h = root.clientHeight || 480;
+    const w = root.clientWidth || 600, full = root.clientHeight || 480;
+    root.classList.toggle("g3d-narrow", w < 560); // before measuring: these change the controls' height
+    root.classList.toggle("g3d-tiny", w < 340);
+    // narrow views: the picture ends where the controls begin (8 px gap above them, 8 px margin below)
+    const h = w < 560 ? Math.max(full - bottomEl.offsetHeight - 16, 200) : full;
+    root.style.setProperty("--g3d-view", `${h}px`);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.fov = w < 520 ? 50 : 38; // narrow views: see the whole block
     camera.updateProjectionMatrix();
-    root.classList.toggle("g3d-narrow", w < 560);
-    root.classList.toggle("g3d-tiny", w < 340);
     R = w < 520 ? 13.5 : 12.5;
     dirty = true;
   }
   const ro = new ResizeObserver(resize);
   ro.observe(root);
+  ro.observe(bottomEl); // its height changes when the ground credit arrives or the legend wraps
   const wake = () => { lastTs = 0; loop(); }; // resume where it paused, without jumping ahead
   const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) wake(); }, { threshold: 0.01 });
   io.observe(root);

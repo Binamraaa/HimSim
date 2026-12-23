@@ -85,6 +85,17 @@ def _smb_gradient(data, hist, first, last):
     return float(np.mean(out))
 
 
+def _smb_gradient_band(data, hist, first, last, z_low, z_high):
+    """Mean rise of the mass balance with height between two heights, over the years, in m w.e. per 100 m."""
+    res, start = hist.result, hist.result.scenario.start_year
+    out = []
+    for year in range(first, last + 1):
+        td, pf = res.scenario.temp_delta(year - start), res.scenario.precip_factor(year - start)
+        b = annual_smb(np.array([z_low, z_high]), res.climate, td, pf)
+        out.append((b[1] - b[0]) * RHO_ICE / RHO_WATER * 100.0 / (z_high - z_low))
+    return float(np.mean(out))
+
+
 MODEL_VALUES = {
     "volume": lambda d, h, year: float(_by_year(h)[year].sum() * d.grid.cell_area / 1e9),
     "area": lambda d, h, year: float((_by_year(h)[year] > ICE_THRESHOLD_M).sum() * d.grid.cell_area / 1e6),
@@ -94,6 +105,7 @@ MODEL_VALUES = {
         h.result.smb_glacier[_year_rows(h, first, last)].mean() * RHO_ICE / RHO_WATER),
     "ela": lambda d, h, first, last: float(np.mean(h.result.ela[_year_rows(h, first, last)])),
     "smb_gradient": _smb_gradient,
+    "smb_gradient_band": _smb_gradient_band,
 }
 
 
