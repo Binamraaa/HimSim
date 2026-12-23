@@ -170,6 +170,10 @@
         if (current !== d.default) { window.himsim.setGlacier(d.default); return; }
       }
       sel.innerHTML = d.glaciers.map((g) => `<option value="${esc(g.slug)}"${g.available ? "" : " disabled"}${g.slug === current ? " selected" : ""}>${esc(g.name)}${g.available ? "" : " (data not here yet)"}</option>`).join("");
+      if (known) { // the menu names the glacier on every page, not only after a visit to the first one
+        $("#nav-meet").textContent = `Meet ${known.short}`;
+        document.title = `HimSim · ${known.name}`;
+      }
       sel.addEventListener("change", () => window.himsim.setGlacier(sel.value));
     }).catch(failed("the list of glaciers"));
   }
@@ -191,7 +195,7 @@
       document.title = `HimSim · ${s.name}`;
       renderNote($("#meet-note"), o.data_note);
       $("#hero-place").textContent = s.place;
-      $("#hero-lede").innerHTML = `A small glacier high in the Himalaya, between about <strong>${s.z_min.toLocaleString("en")} m and ${s.z_max.toLocaleString("en")} m</strong> above sea level. ${s.surveys.length ? "Scientists have measured it for over 40 years." : "Scientists have measured it on the ground since 2011."} Replay its history, then choose the climate and see what happens.`;
+      $("#hero-lede").innerHTML = `A small glacier high in the Himalaya, between about <strong>${s.z_min.toLocaleString("en")} m and ${s.z_max.toLocaleString("en")} m</strong> above sea level. Scientists have measured it ${esc(s.measured_since)}. Replay its history, then choose the climate and see what happens.`;
       $("#hero-badges").innerHTML = [
         `${s.z_min.toLocaleString("en")}–${s.z_max.toLocaleString("en")} m`,
         s.surveys.length ? `Surveys ${s.surveys.join(" · ")}` : `Starts from the ${s.start_year} satellite map`,
@@ -199,6 +203,7 @@
       ].map((t) => `<span class="badge">${esc(t)}</span>`).join("");
       $("#hero-lost").textContent = `${o.lost_pct} %`;
       $("#hero-since").textContent = `${s.start_year} → ${s.today}`;
+      $("#hero-range").textContent = o.lost_range ? `In the model. ${o.lost_range[0]} to ${o.lost_range[1]} % when we change its uncertain inputs one at a time.` : "";
       $("#past-3d-title").textContent = `Watch ${s.today - s.start_year} years go by`;
       $$(".today").forEach((el) => { el.textContent = s.today; });
       renderStats($("#meet-stats"), o.stats);
@@ -254,6 +259,7 @@
     futureLoaded = true;
     overview().then((o) => {
       const s = o.site;
+      $("#precip-hint").textContent = o.precip_note || "";
       $("#warming-hint").textContent = `Compared with today's climate (the ${s.today - 9}–${s.today} average). For scale: ${s.village} warmed ${signed(s.recent_warming, 1, " °C")} between ${s.start_year}–${s.period_end} and ${s.today - 9}–${s.today}.`;
     }).catch(() => {});
     api("/api/presets").then((d) => {
@@ -405,7 +411,7 @@
     const csv = rows.map((r) => r.map((v) => (/[",\n]/.test(String(v)) ? `"${String(v).replace(/"/g, '""')}"` : v)).join(",")).join("\n");
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    a.download = "yala_scenarios.csv";
+    a.download = `${window.himsim.glacier()}_scenarios.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -413,8 +419,8 @@
   // ------------------------------------------------------------ 3 · Can we trust it?
   const GRADE = {
     matches: ["Matches", "Within the measurement's stated uncertainty, or within 10 %."],
-    close: ["Close", "Within 25 % of the measured value."],
-    off: ["Off", "More than 25 % away from the measured value."],
+    close: ["Close", "Within 25 %. For a snowline: within 100 m."],
+    off: ["Off", "Further away than that."],
   };
   let trustLoaded = false;
   function loadTrust() {
@@ -433,6 +439,8 @@
       $("#trust-struggles").innerHTML = d.struggles.length ? `
         <div class="struggles"><h3>Where the model struggles, and why</h3>
         <ul>${d.struggles.map((s) => `<li><em>${esc(s.question)}</em> ${md(s.why)}</li>`).join("")}</ul></div>` : "";
+      $("#trust-assumptions").innerHTML = (d.assumptions || []).map((a) => `
+        <li><span class="tag tag-${esc(a.label.toLowerCase())}">${esc(a.label)}</span><span><strong>${esc(a.what)}.</strong> ${md(a.text)}</span></li>`).join("");
       if (d.yearly) {
         $("#trust-yearly-text").innerHTML = md(d.yearly.text);
         plot("trust-yearly", d.yearly.figure, { height: 380 });

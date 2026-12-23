@@ -627,7 +627,7 @@ function mount(el, scene) {
     const vol = nF < 2 ? scene.volume_million_m3[0] : lerp(scene.volume_million_m3, t);
     const pct = 100 * vol / (scene.volume_million_m3[0] || 1);
     yrEl.textContent = String(year);
-    subEl.textContent = `${fmt(vol)} million m³ of ice · ${Math.round(pct)}% of ${years[0]}`;
+    subEl.textContent = `${scene.when ? `${scene.when}: ` : ""}${fmt(vol)} million m³ of ice · ${Math.round(pct)}% of ${years[0]}`;
     snowEl.textContent = `Snowline ${fmt(snowline)} m`;
     fill.style.width = `${clamp(pct, 0, 100)}%`;
     range.value = String(t);

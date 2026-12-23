@@ -90,6 +90,7 @@
         <div class="hero-figure" data-guide="meet-lost">
           <button type="button" class="guide-btn guide-corner" data-guide-open="meet-lost" aria-label="What am I looking at?" title="What am I looking at?">?</button>
           <div class="big-number"><span id="hero-lost">…</span><small>of its ice lost<br><span id="hero-since"></span></small></div>
+          <p class="hero-range" id="hero-range"></p>
         </div>
         <svg class="hero-mountains" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 220 L0 150 L120 90 L210 140 L330 40 L420 110 L520 70 L640 150 L760 30 L880 120 L980 80 L1100 140 L1200 100 L1200 220 Z" fill="#dbe7f5"/>
@@ -158,6 +159,7 @@
             <div class="control-top"><span><label for="precip">Rain and snow</label> <button type="button" class="guide-btn" data-guide-open="future-precip" aria-label="What am I looking at?" title="What am I looking at?">?</button></span><output id="precip-out">±0 %</output></div>
             <input type="range" id="precip" min="-50" max="50" step="5" value="0">
             <div class="range-ends"><span>50 % drier</span><span>50 % wetter</span></div>
+            <p class="hint" id="precip-hint"></p>
           </div>
           <div class="control" data-guide="future-mode">
             <span class="control-label"><span id="mode-label">How does the change arrive?</span> <button type="button" class="guide-btn" data-guide-open="future-mode" aria-label="What am I looking at?" title="What am I looking at?">?</button></span>
@@ -263,6 +265,11 @@
           <p class="note" id="trust-bands-note">The model thins the lowest part of the glacier (the tongue) a little too much and gets the upper part about right.</p>
         </article>
       </div>
+      <article class="card">
+        <header class="card-head"><h2>What is measured, and what is assumed?</h2>
+          <p>A model needs numbers that nobody has measured. These are the ones behind this glacier.</p></header>
+        <ul class="assumptions" id="trust-assumptions"></ul>
+      </article>
       <article class="card" data-guide="trust-weather">
         <header class="card-head"><h2 id="trust-weather-title">Does the model's weather match the real weather stations? <button type="button" class="guide-btn" data-guide-open="trust-weather" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2></header>
         <div class="grid grid-2 align-start">
@@ -309,8 +316,8 @@
 
   <footer class="footer">
     <p><strong>HimSim</strong> is free software (AGPL-3.0): <a href="https://github.com/Binamraaa/HimSim" rel="noopener">source
-      code and data credits on GitHub</a>. Every number on this site traces to a cited measurement or a documented
-      calculation: see <a href="#trust">Can we trust it?</a> and <a href="#learn">Learn more</a>.</p>
+      code and data credits on GitHub</a>. Every result here comes from a model. What was measured, and what
+      is estimated or assumed, is listed in <a href="#trust">Can we trust it?</a> and <a href="#learn">Learn more</a>.</p>
     <p class="muted">Teachers: every model setting is in the HimSim lab, which you can run on your own computer from the
       source code (see the README).</p>
     <p class="muted">Made by <a href="https://www.linkedin.com/in/binamra-bhusal-172085175" rel="noopener">Binamra Bhusal</a>.

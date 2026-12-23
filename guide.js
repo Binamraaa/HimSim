@@ -43,7 +43,7 @@
     return html
       .replace(/Yala Glacier/g, (s && s.name) || `${short} Glacier`)
       .replace(/Nepal's Langtang valley/g, s ? s.place : "Nepal")
-      .replace(/for over 40 years/g, "on the ground since 2011")
+      .replace(/for over 40 years/g, "on the ground since 1974")
       .replace(/the first survey( map)?/g, `the ${s ? s.start_year : "first"} map`)
       .replace(/Kyanjin/g, (s && s.village) || "the valley")
       .replace(/Yala/g, short);
@@ -192,11 +192,12 @@
       title: "The scorecard",
       see: "How many of the scientists' measurements the model matches.",
       read: "<strong>Matches</strong>: inside the measurement's uncertainty, or within 10 %. <strong>Close</strong>: within "
-        + "25 %. <strong>Off</strong>: further away.",
+        + "25 %, or for a snowline within 100 m. <strong>Off</strong>: further away.",
       means: () => {
         const c = ctx.reality && ctx.reality.counts;
         return c && `${c.matches} match, ${c.close} are close and ${c.off} ${c.off === 1 ? "is" : "are"} off. The model was `
-          + "tuned with one number only, so these measurements are a fair test.";
+          + "tuned with one number only: the ice loss. Checks that hang closely on the ice loss, like the stake average and the "
+          + "snowline, are easier to pass than the others.";
       },
     },
     "trust-table": {
@@ -416,8 +417,8 @@
       title: "Find the tipping point",
       task: "With the end year at 2100, find two temperatures <strong>no more than 0.5 °C apart</strong>: one where Yala "
         + "still has some ice in 2100, and one where it is gone.",
-      hint: "Try the +1.5 °C idea first. Then move the temperature slider down in small steps until some ice is left in "
-        + "2100. Keep both results to compare them.",
+      hint: () => "Try the +1.5 °C idea first. If the glacier is gone by 2100, move the temperature slider down in small steps "
+        + "until some ice is left. If ice is left, move it up until the glacier is gone. Keep both results to compare them.",
     },
     {
       id: "f-snow", page: "future", short: "Can snow save it?",
@@ -496,9 +497,9 @@
     },
     "t-bands": () => bandGap() && `${bandGap()} Models are rarely right everywhere. Knowing where they struggle tells you how `
       + "much to trust each part of the result.",
-    "t-year": () => "Yes, for the big picture. The model uses monthly weather from a computer reconstruction, so it can't "
-      + "know about one snowy winter or one sunny summer. Over many years those ups and downs average out, and the average "
-      + "is what it gets right. That's why its futures are \"what if\" experiments, not forecasts of a particular year.",
+    "t-year": () => "Yes, for the big picture. The model turns each year's weather into one number, how warm the whole year "
+      + "was, so a mild winter counts like a hot summer. Over many years those errors mostly average out, and the average is "
+      + "what it was tuned to get right. That's why its futures are \"what if\" experiments, not forecasts of a particular year.",
   };
 
   const missionsOn = (page) => MISSIONS.filter((m) => m.page === page && (!m.needs || m.needs()));
@@ -533,7 +534,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v13m0 0-5-5m5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Show me where</button>` : ""}
             ${sel.think ? `<button type="button" class="btn btn-primary" data-reveal="${sel.id}">I've thought about it: show the answer</button>` : ""}
           </div>`}
-          ${!isDone && sel.hint ? `<details class="mission-hint"><summary>Still stuck? Get a hint</summary><p>${sel.hint}</p></details>` : ""}
+          ${!isDone && sel.hint ? `<details class="mission-hint"><summary>Still stuck? Get a hint</summary><p>${val(sel.hint)}</p></details>` : ""}
           ${!isDone && !sel.think ? `<p class="mission-status"><span class="dot"></span>Just do it on the page: this mission ticks itself off when you've done it.</p>` : ""}
           ${isDone ? `<div class="mission-found"><span class="gp-label">What you discovered</span>${done[sel.id]}</div>` : ""}
         </div>`);
@@ -611,7 +612,7 @@
     const next = nextMission(m);
     disc.innerHTML = swap(`
       <div class="disc-head"><span class="disc-check" aria-hidden="true">✓</span><span class="gp-eyebrow">Mission complete · `
-      + `${doneCount()} of ${MISSIONS.length}</span><button type="button" class="gp-close" aria-label="Close">×</button></div>
+      + `${doneCount(PAGES.flatMap(missionsOn))} of ${PAGES.flatMap(missionsOn).length}</span><button type="button" class="gp-close" aria-label="Close">×</button></div>
       <h3>${esc(m.title)}</h3>
       <div class="disc-body">${done[m.id]}</div>
       <div class="disc-actions">
@@ -780,7 +781,7 @@
       title: "Stuck? Two kinds of help",
       body: () => `<p><strong>Press a blue <span class="guide-btn guide-btn-demo">?</span></strong> next to a title or a `
         + "slider. It explains what you see, how to read it and what it means.</p>"
-        + `<p><strong>Try this</strong> missions are ${MISSIONS.length} small challenges. <strong>Show me where</strong> takes `
+        + `<p><strong>Try this</strong> missions are small challenges. <strong>Show me where</strong> takes `
         + "you to the right spot, and each mission ticks itself off when you've done it.</p>"
         + "<p>The <strong>Guide</strong> button at the top brings this tour back.</p>",
     },
@@ -868,7 +869,8 @@
   }
   function renderMenu() {
     if (!menu) return;
-    $("#guide-badge").textContent = `${doneCount()}/${MISSIONS.length}`;
+    const here = PAGES.flatMap(missionsOn); // only the missions this glacier has
+    $("#guide-badge").textContent = `${doneCount(here)}/${here.length}`;
     $("#tips-switch").setAttribute("aria-checked", String(tipsOn()));
     $("#tips-row").hidden = !canHover;
     $("#menu-missions").innerHTML = swap(PAGES.map((p) => {
