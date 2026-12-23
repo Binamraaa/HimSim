@@ -1,7 +1,8 @@
 """Replaying observed climate: calibration, the history run, and "today" as a starting point.
 
 1. Calibrate: find the temperature offset for which the glacier, fed the *actual* 1981-2015
-   weather year by year, loses as much ice as the DEMs show.
+   weather year by year, loses as much ice as the DEMs show. (A site without usable repeat DEMs,
+   Rikha Samba, is tuned to a satellite-measured average mass balance instead.)
 2. History run: start from the 1981 DEM and replay the observed weather up to the last
    complete year of the climate record. Along the way, compare with the 2007 and 2015 DEMs.
 3. Today: the glacier at the end of the history run is the starting point for future
@@ -17,15 +18,34 @@ import numpy as np
 import pandas as pd
 
 from himsim.climate.record import ClimateRecord
+from himsim.constants import WE_TO_ICE
 from himsim.glacier.climate import ClimateParams, Scenario
 from himsim.glacier.flow import FlowParams
 from himsim.glacier.model import RunResult, simulate
-from himsim.glacier.sites import SiteData
+from himsim.glacier.sites import GlacierSite, SiteData
 from himsim.glacier.smb import calibrate_temperature
 from himsim.glacier.validation import band_comparison, geodetic_rate
 from himsim.store import cached
 
 RECENT_YEARS = 10  # "today's climate" = average of the last decade of the record
+
+
+def _kyanjin():
+    from himsim.climate.kyanjin import load_record
+    return load_record()
+
+
+def _hidden_valley():
+    from himsim.climate.hidden_valley import load_record
+    return load_record()
+
+
+CLIMATE_RECORDS = {"kyanjin": _kyanjin, "hidden_valley": _hidden_valley}
+
+
+def site_record(site: GlacierSite) -> ClimateRecord:
+    """The site's reference climate record (``GlacierSite.climate``)."""
+    return CLIMATE_RECORDS[site.climate]()
 
 
 @dataclass
@@ -54,11 +74,16 @@ def historical_scenario(record: ClimateRecord, start: int, end: int, base: tuple
 
 def calibrate(data: SiteData, record: ClimateRecord, base: ClimateParams | None = None,
               period: tuple[int, int] | None = None) -> tuple[ClimateParams, float, tuple[int, int]]:
-    """Calibrated climate, the observed target rate, and the calibration period."""
+    """Calibrated climate, the observed target rate (m of ice per year), and the calibration period."""
     start = data.site.start_year
-    period = period or (start, max(data.observed))
+    goal = data.site.calibration_target
+    if goal is not None:
+        period = period or (goal.first_year, goal.end_year)
+        target = goal.value * WE_TO_ICE  # m w.e. -> m of ice, the unit the model's mass balance uses
+    else:
+        period = period or (start, max(data.observed))
+        target = geodetic_rate(data, *period)
     climate = ClimateParams.from_record(record, *period) if base is None else base
-    target = geodetic_rate(data, *period)
     anom = record.annual_anomalies(*period).loc[period[0]:period[1] - 1]
     forcing = list(zip(anom["dt_c"], anom["p_ratio"]))
     return calibrate_temperature(data.surface, data.mask, climate, target, yearly_forcing=forcing), target, period
@@ -67,6 +92,8 @@ def calibrate(data: SiteData, record: ClimateRecord, base: ClimateParams | None 
 def thinning_rates(data: SiteData, result: RunResult) -> pd.DataFrame:
     """Observed vs modelled mean thinning rate (m/yr) between consecutive DEMs, on cells both DEMs cover."""
     start = data.site.start_year
+    if not data.site.dem_changes_usable:
+        return pd.DataFrame(columns=["period", "observed_m_per_yr", "modeled_m_per_yr", "cells"])
     years = sorted(y for y in data.observed if start <= y <= start + result.scenario.years)
     snap = {int(round(y)): s for y, s in zip(result.snapshot_years, result.snapshots)}
 
@@ -99,7 +126,7 @@ def run_history(data: SiteData, record: ClimateRecord, flow: FlowParams = FlowPa
 
     snap = {int(round(y)): s for y, s in zip(result.snapshot_years, result.snapshots)}
     comparisons = {year: band_comparison(data, data.bed + snap[year - start], year)
-                   for year in sorted(data.observed) if start < year <= end}
+                   for year in sorted(data.observed) if start < year <= end and data.site.dem_changes_usable}
 
     recent = record.annual_anomalies(*period).loc[end - RECENT_YEARS:end - 1, "dt_c"].mean()
     present_climate = climate.with_changes(

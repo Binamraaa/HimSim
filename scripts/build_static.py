@@ -66,7 +66,8 @@ def code_zip(dest: Path) -> None:
                 z.write(p, p.relative_to(ROOT).as_posix())
         for name in WEB_MODULES:
             z.write(ROOT / "web" / name, f"web/{name}")
-        z.write(BUNDLE, f"web/data/{BUNDLE.name}")
+        for bundle in sorted(BUNDLE.parent.glob("*_bundle.pkl.gz")):  # Yala's plus any other glacier's
+            z.write(bundle, f"web/data/{bundle.name}")
         z.write(ROOT / "app" / "how_it_works.md", "app/how_it_works.md")
 
 
@@ -81,7 +82,7 @@ def main() -> None:
     if OUT.exists():
         shutil.rmtree(OUT)
     shutil.copytree(ROOT / "web" / "static", OUT)
-    (OUT / "vendor").mkdir()
+    (OUT / "vendor").mkdir(exist_ok=True)  # web/static/vendor already holds three.js
     shutil.copy2(Path(plotly.__file__).parent / "package_data" / "plotly.min.js", OUT / "vendor" / "plotly.min.js")
 
     py = OUT / "py"

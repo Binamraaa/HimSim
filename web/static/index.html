@@ -6,26 +6,34 @@
   <title>HimSim · Yala Glacier</title>
   <meta name="description" content="Explore Yala Glacier in Nepal: replay 44 years of real history, then choose the climate and see what happens to the ice.">
   <meta name="author" content="Binamra Bhusal">
+  <script>
+    // The old GitHub address forwards to the new one, keeping the page and query. Runs only on github.io, so it cannot loop.
+    if (location.hostname === "binamraaa.github.io") {
+      location.replace("https://himsim.binamrabhusal.com.np" + location.pathname.replace(/^\/HimSim/i, "")
+        + location.search + location.hash);
+    }
+  </script>
   <!-- Link previews (LinkedIn, Slack, X...). Crawlers need absolute URLs. The card shows numbers from the standard
        run (63 % lost 1981-2025; +2 °C by 2100 -> gone ~2073): re-capture it if the model changes (scripts/media). -->
-  <link rel="canonical" href="https://binamraaa.github.io/HimSim/">
+  <link rel="canonical" href="https://himsim.binamrabhusal.com.np/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="HimSim">
-  <meta property="og:url" content="https://binamraaa.github.io/HimSim/">
+  <meta property="og:url" content="https://himsim.binamrabhusal.com.np/">
   <meta property="og:title" content="HimSim: what happens to a Himalayan glacier as the climate warms?">
   <meta property="og:description" content="A free glacier simulator for students: replay 44 years of a real Himalayan glacier, then choose the climate and see what happens to the ice.">
-  <meta property="og:image" content="https://binamraaa.github.io/HimSim/social-card.png">
+  <meta property="og:image" content="https://himsim.binamrabhusal.com.np/social-card.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="627">
   <meta property="og:image:alt" content="HimSim: Yala Glacier's modelled ice volume from 1981 to 2100, with 2 °C more warming by 2100">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://binamraaa.github.io/HimSim/social-card.png">
+  <meta name="twitter:image" content="https://himsim.binamrabhusal.com.np/social-card.png">
   <meta name="theme-color" content="#1F5FA8">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M2 28 L12 10 L17 18 L21 12 L30 28 Z' fill='%231F5FA8'/%3E%3Cpath d='M12 10 L15.2 15.8 L13 15 L10.6 17.4 L9.6 14.6 Z M21 12 L23.6 16.6 L21.8 16 L20 17.6 L19.6 14.4 Z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="styles.css">
   <script src="vendor/plotly.min.js" defer></script>
   <script src="transport.js" defer></script>
   <script src="guide.js" defer></script>
+  <script type="module" src="glacier3d.js"></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -37,11 +45,16 @@
         <span>HimSim</span>
       </a>
       <nav class="steps" aria-label="Steps">
-        <a href="#meet" data-page="meet"><span class="num">1</span><span class="txt">Meet Yala</span></a>
+        <a href="#meet" data-page="meet"><span class="num">1</span><span class="txt" id="nav-meet">Meet Yala</span></a>
         <a href="#future" data-page="future"><span class="num">2</span><span class="txt">Change the climate</span></a>
         <a href="#trust" data-page="trust"><span class="num">3</span><span class="txt">Can we trust it?</span></a>
         <a href="#learn" data-page="learn"><span class="num num-learn">i</span><span class="txt">Learn more</span></a>
       </nav>
+      <label class="glacier-pick" title="Choose a glacier">
+        <span class="sr-only">Glacier</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 L9 7 L13 13 L16 9 L22 20 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+        <select id="glacier-select" aria-label="Choose a glacier"><option value="yala">Yala Glacier</option></select>
+      </label>
       <div class="guide-menu-wrap">
         <button type="button" class="guide-toggle" id="guide-btn" aria-haspopup="true" aria-expanded="false" aria-controls="guide-menu">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9.2 9.3a2.9 2.9 0 1 1 3.9 2.7c-.7.3-1.1.9-1.1 1.6v.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.2" r="1.2" fill="currentColor"/></svg>
@@ -68,7 +81,7 @@
       <div class="hero">
         <div class="hero-text">
           <p class="eyebrow" id="hero-place">Langtang valley, Nepal</p>
-          <h1>Yala Glacier</h1>
+          <h1 id="hero-name">Yala Glacier</h1>
           <p class="lede" id="hero-lede">A small glacier high in the Himalaya that scientists have measured for over 40 years.
             Replay its real history, then choose the climate and see what happens.</p>
           <div class="hero-badges" id="hero-badges"></div>
@@ -76,6 +89,7 @@
         <div class="hero-figure" data-guide="meet-lost">
           <button type="button" class="guide-btn guide-corner" data-guide-open="meet-lost" aria-label="What am I looking at?" title="What am I looking at?">?</button>
           <div class="big-number"><span id="hero-lost">…</span><small>of its ice lost<br><span id="hero-since"></span></small></div>
+          <p class="hero-range" id="hero-range"></p>
         </div>
         <svg class="hero-mountains" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">
           <path d="M0 220 L0 150 L120 90 L210 140 L330 40 L420 110 L520 70 L640 150 L760 30 L880 120 L980 80 L1100 140 L1200 100 L1200 220 Z" fill="#dbe7f5"/>
@@ -83,6 +97,8 @@
           <path d="M330 40 L362 64 L344 62 L330 74 L316 62 L300 66 Z M760 30 L794 58 L776 55 L760 68 L746 56 L728 60 Z" fill="#fff"/>
         </svg>
       </div>
+
+      <aside class="callout data-note" id="meet-note" hidden></aside>
 
       <div class="stats" id="meet-stats" data-guide="meet-stats"></div>
 
@@ -92,14 +108,14 @@
         <article class="card" data-guide="meet-3d">
           <header class="card-head">
             <h2><span id="past-3d-title">Watch the glacier shrink</span> <button type="button" class="guide-btn" data-guide-open="meet-3d" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2>
-            <p>Press <strong>▶ Play</strong>. Drag to turn the view<span class="wide-only">, scroll to zoom</span>. Colours show how thick the ice is.</p>
+            <p>Press <strong>▶ Play</strong> and watch the ice melt. Drag to turn the view<span class="wide-only">, scroll to zoom</span>. Tap the ice to see how thick it is.</p>
           </header>
           <div class="plot plot-3d" id="past-3d"><div class="skeleton"></div></div>
         </article>
         <article class="card" data-guide="meet-volume">
           <header class="card-head">
             <h2>How much ice is left? <button type="button" class="guide-btn" data-guide-open="meet-volume" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2>
-            <p>The model's ice volume, year by year. The green diamond is a radar measurement the model never saw.</p>
+            <p>The model's ice volume, year by year.<span id="volume-radar" hidden> The green diamond is a radar measurement the model never saw.</span></p>
           </header>
           <div class="plot" id="past-volume"><div class="skeleton"></div></div>
           <p class="note" id="radar-note"></p>
@@ -142,6 +158,7 @@
             <div class="control-top"><span><label for="precip">Rain and snow</label> <button type="button" class="guide-btn" data-guide-open="future-precip" aria-label="What am I looking at?" title="What am I looking at?">?</button></span><output id="precip-out">±0 %</output></div>
             <input type="range" id="precip" min="-50" max="50" step="5" value="0">
             <div class="range-ends"><span>50 % drier</span><span>50 % wetter</span></div>
+            <p class="hint" id="precip-hint"></p>
           </div>
           <div class="control" data-guide="future-mode">
             <span class="control-label"><span id="mode-label">How does the change arrive?</span> <button type="button" class="guide-btn" data-guide-open="future-mode" aria-label="What am I looking at?" title="What am I looking at?">?</button></span>
@@ -189,7 +206,7 @@
 
             <div class="view" data-view="3d" data-guide="future-3d" hidden>
               <div class="plot plot-3d" id="future-3d"><div class="skeleton"></div></div>
-              <p class="note">Press ▶ Play. Colours show how thick the ice is.</p>
+              <p class="note">Press ▶ Play. The coral line shows where the ice reached today. Tap the ice to see how much it thinned.</p>
             </div>
 
             <div class="view" data-view="maps" data-guide="future-maps" hidden>
@@ -226,6 +243,7 @@
         <h1>Can we trust it?</h1>
         <p class="lede" id="trust-intro"></p>
       </div>
+      <aside class="callout data-note" id="trust-note" hidden></aside>
       <div class="score" id="trust-score" data-guide="trust-score"></div>
       <section class="card missions" data-missions="trust" aria-label="Try this missions"></section>
       <article class="card" data-guide="trust-table">
@@ -239,15 +257,20 @@
           <div class="plot" id="trust-yearly"><div class="skeleton"></div></div>
           <p class="note" id="trust-yearly-text"></p>
         </article>
-        <article class="card" data-guide="trust-bands">
+        <article class="card" id="trust-bands-card" data-guide="trust-bands">
           <header class="card-head"><h2>Where on the glacier did the ice thin? <button type="button" class="guide-btn" data-guide-open="trust-bands" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2>
             <p>Measured (survey maps) and modelled surface change at each height.</p></header>
           <div class="plot" id="trust-bands"><div class="skeleton"></div></div>
-          <p class="note">The model thins the lowest part of the glacier (the tongue) a little too much and gets the upper part about right.</p>
+          <p class="note" id="trust-bands-note">The model thins the lowest part of the glacier (the tongue) a little too much and gets the upper part about right.</p>
         </article>
       </div>
+      <article class="card">
+        <header class="card-head"><h2>What is measured, and what is assumed?</h2>
+          <p>A model needs numbers that nobody has measured. These are the ones behind this glacier.</p></header>
+        <ul class="assumptions" id="trust-assumptions"></ul>
+      </article>
       <article class="card" data-guide="trust-weather">
-        <header class="card-head"><h2>Does the model's weather match the real weather stations? <button type="button" class="guide-btn" data-guide-open="trust-weather" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2></header>
+        <header class="card-head"><h2 id="trust-weather-title">Does the model's weather match the real weather stations? <button type="button" class="guide-btn" data-guide-open="trust-weather" aria-label="What am I looking at?" title="What am I looking at?">?</button></h2></header>
         <div class="grid grid-2 align-start">
           <div class="prose" id="trust-weather"></div>
           <div class="plot" id="trust-stations"></div>
@@ -269,6 +292,7 @@
         <button role="tab" data-learn="how" aria-selected="true">How the model works</button>
         <button role="tab" data-learn="climate" aria-selected="false">Climate data</button>
       </div>
+      <aside class="callout data-note" id="learn-note" hidden></aside>
       <article class="card prose explainer" data-learn="how" id="learn-how"><div class="skeleton skeleton-text"></div></article>
       <div data-learn="climate" hidden>
         <p class="lede" id="climate-intro"></p>
@@ -291,8 +315,8 @@
 
   <footer class="footer">
     <p><strong>HimSim</strong> is free software (AGPL-3.0): <a href="https://github.com/Binamraaa/HimSim" rel="noopener">source
-      code and data credits on GitHub</a>. Every number on this site traces to a cited measurement or a documented
-      calculation: see <a href="#trust">Can we trust it?</a> and <a href="#learn">Learn more</a>.</p>
+      code and data credits on GitHub</a>. Every result here comes from a model. What was measured, and what
+      is estimated or assumed, is listed in <a href="#trust">Can we trust it?</a> and <a href="#learn">Learn more</a>.</p>
     <p class="muted">Teachers: every model setting is in the HimSim lab, which you can run on your own computer from the
       source code (see the README).</p>
     <p class="muted">Made by <a href="https://www.linkedin.com/in/binamra-bhusal-172085175" rel="noopener">Binamra Bhusal</a>.

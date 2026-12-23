@@ -32,6 +32,11 @@ years. HimSim lets a student:
    stakes, satellite images) it never saw; the other two test whether it gets the *timing* of that drop right. The
    site shows the misses and explains them.
 
+A glacier picker at the top switches every page between **Yala** (the default) and **Rikha Samba** in Mustang's
+rain shadow. Rikha Samba runs on much sparser open data than Yala, and the site says so gently, with a link to
+[how close its model comes](docs/rikha_samba.md). Adding a glacier is one `GlacierSite` in
+`himsim/glacier/sites.py`, a climate record, and one `Glacier` entry in `web/core.py`.
+
 A three-card welcome tour, a **?** on every chart and control, and 12 "Try this" missions (each with a *Show me
 where* button, ticking themselves off as students work) turn it into a lesson rather than a dashboard.
 No sign-up, no server: the Python model runs inside the browser.
@@ -149,6 +154,9 @@ run.to_frame().to_csv("my_scenario.csv")
 
 `scripts/build_static.py` builds a static site: the page, the `himsim` package, a small deploy bundle (the 50 m
 model glacier derived from the survey DEMs, plus weather-station *statistics*, never raw data) and pinned wheels.
+`python -m web.bundle` also writes `rikha_samba_bundle.pkl.gz` beside Yala's when
+`himsim/climate/data/hidden_valley_monthly.csv` exists (`python scripts/fetch_hidden_valley_climate.py`); without it
+the picker shows Rikha Samba greyed out.
 Any static host can serve it. The live site is the `gh-pages` branch. `scripts/build_space.py` builds the same app
 as a Docker server (FastAPI) instead.
 
@@ -159,7 +167,7 @@ as a Docker server (FastAPI) instead.
 | `himsim/glacier/` | mass balance, SIA ice flow, initial thickness, time stepping, sites, history replay, validation |
 | `himsim/climate/` | Kyanjin climate record, ICIMOD weather-station readers and quality control, Open-Meteo client |
 | `himsim/grid.py`, `himsim/dem.py` | model grid, DEM reprojection, open DEMs (Copernicus GLO-30, SRTM), geoid conversion |
-| `himsim/viz.py` | all Plotly figures |
+| `himsim/viz.py` | all Plotly figures, and the numbers for the website's three.js 3D view |
 | `web/` | student website: plain HTML/CSS/JS, one logic module (`core.py`) served by FastAPI *or* run in the browser |
 | `app/` | Streamlit teacher lab + the "How it works" explainer |
 | `tests/` | physics, data and website tests |
@@ -197,6 +205,12 @@ share its source under the same licence. The data listed below keep their own li
   Mapzen/Tilezen terrain tiles on AWS Open Data.
 - Field measurements: Sugiyama et al. (2013), doi:10.3189/2013AoG64A111 (radar thickness, volume);
   Stumm et al. (2021), doi:10.5194/essd-13-3791-2021 (ICIMOD stake mass balance 2011–2017).
+- Rikha Samba: field data from Fujita et al. (1997), doi:10.3189/S002214300003519X; Fujita et al. (2001),
+  Bull. Glaciol. Res. 18, 31–35 (precipitation 1998/99); Gilbert et al. (2020), doi:10.5194/tc-14-1273-2020 (radar
+  thickness 2015); Stumm et al. (2021), doi:10.5194/essd-13-3791-2021 and Gurung et al. (2023),
+  doi:10.1017/jog.2022.93 (stake mass balance, snowline, area); tuned to Hugonnet et al. (2021),
+  doi:10.1038/s41586-021-03436-z. Full references and how close the model comes:
+  [docs/rikha_samba.md](docs/rikha_samba.md).
 - Climate: ERA5 (Hersbach et al. 2020) and ERA5-Land (Muñoz-Sabater et al. 2021), Copernicus Climate Change Service,
   via Open-Meteo (CC BY 4.0); precipitation scaled to the Kyanjin gauge (Immerzeel et al. 2014; Steiner et al. 2021).
 - Weather stations (ICIMOD, Langtang): *Meteorological data from Kyanging automatic weather station* (2016),
@@ -210,7 +224,14 @@ share its source under the same licence. The data listed below keep their own li
   (Yala factors, Table S4); sunshine, albedo and snow ageing (albedo + snow-depth sensor) from the ICIMOD Yala
   Glacier AWS, snowfall frequency from the Yala Base Camp gauge. Snow-ageing curve: Oerlemans & Knap (1998),
   J. Glaciol. 44(147), 231–238, doi:10.1017/S0022143000002574.
-- In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT).
+- In the browser: [Pyodide](https://pyodide.org) (MPL-2.0) from the jsDelivr CDN; [Plotly.js](https://plotly.com/javascript/) (MIT); [three.js](https://threejs.org) (MIT) for the 3D glacier, bundled in `web/static/vendor/`.
+- 3D ground colours: Copernicus Sentinel-2 true-colour pictures (free and open, "Contains modified Copernicus Sentinel
+  data"): the per-pixel median of up to 12 clear October-November pictures from 2019-2024, with cloud, shadow and
+  snow hidden (Sentinel-2 scene classification plus a brightness test). Saved by `python scripts/fetch_ground_colours.py`
+  into `web/static/ground/`. Without them the 3D view uses natural colours for each region (`ground` in `web/core.py`).
+- 3D relief: the fine detail of the ground around the ice comes from Copernicus GLO-30 (credit above), added to the
+  model's own heights for the picture only (`display_relief` in `web/core.py`). The snow patches, rock grain and light
+  in the 3D view are drawn for looks; the ice, its thickness and the snowline height are the model's.
 
 ## Acknowledgements
 

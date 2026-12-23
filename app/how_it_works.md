@@ -6,7 +6,7 @@ A glacier is like a **bank account of ice**. Snow falling on it each year is mon
 going out. If more melts than falls, the glacier shrinks. On top of that, the ice **flows slowly downhill**,
 moving ice from the snowy top to the warmer bottom, where it melts.
 
-The model splits the glacier into a grid of squares (50 m or 25 m wide). For every square, every few days of
+The model splits the glacier into a grid of squares (50 m wide for Yala). For every square, every few days of
 model time, it asks two questions:
 
 1. **How much snow fell, and how much melted?** (the *mass balance*)
@@ -36,7 +36,7 @@ model time, it asks two questions:
 
 Ice looks solid, but under its own weight it slowly **deforms and flows**, like very stiff honey or putty. It
 flows **downhill along the surface slope**, and **thick ice flows much faster than thin ice**: twice as thick
-means about 30 times more flow. This is why thick glaciers move metres per day while thin ones barely creep.
+means about 30 times more flow. This is why big, thick glaciers move much faster than small, thin ones.
 
 The model uses the **Shallow Ice Approximation**, a standard simplification for glaciers that are much wider
 than they are thick.
@@ -62,7 +62,7 @@ places, the way your two eyes judge distance.
 
 **Heights are above sea level.** The Yala survey DEMs measured height from the *ellipsoid* (GPS height), which
 is about 31 m different from sea level here. They're converted so everything matches the weather station and
-ordinary maps. See the *Elevation maps* tab.
+ordinary maps.
 
 ### 4 · Testing against reality
 
@@ -89,8 +89,8 @@ of each year, and we compare it with other measurements, most of which it never 
   doesn't prove the model is too wet.
 
 With the standard settings it matches the volume, the thickness changes, the speed-up after 2007, the average
-yearly loss and the snowline. It misses most of the ups and downs of individual years (its weather is a monthly
-reconstruction, not the glacier's own), and melt increases too slowly toward the snout: about 0.7 m of water per
+yearly loss and the snowline. It misses most of the ups and downs of individual years (it turns each year's weather
+into one number, how warm the whole year was, and that weather is a reconstruction, not the glacier's own), and melt increases too slowly toward the snout: about 0.7 m of water per
 100 m, against 1.0 measured with stakes. Its melt depends on air temperature only; on a sunny day the dark tongue
 gets extra energy straight from the Sun that the air temperature doesn't show.
 
@@ -117,20 +117,19 @@ gets extra energy straight from the Sun that the air temperature doesn't show.
 
 Every model simplifies. This one does **not** include: rocks and debris lying on the ice (which can slow melting),
 avalanches feeding snow onto the glacier, shade from the mountains, sunshine (unless a teacher switches on the
-sunshine rule), or day-to-day weather (it uses monthly averages). The future scenarios are **"what if" experiments**, not predictions.
+sunshine rule), or day-to-day weather (it uses monthly averages). It also gives
+every month of a past year the same shift: how much warmer or colder that whole year was. The future scenarios are **"what if" experiments**, not predictions.
 
 ### For advanced students: the equations
 
-Change of ice thickness $H$ with time = mass balance $\dot b$ minus the divergence of ice flux $\mathbf q$:
+Change of ice thickness *H* with time = mass balance *b* minus the divergence of the ice flux **q**:
 
-$$
-\frac{\partial H}{\partial t} = \dot b(z) - \nabla\cdot\mathbf q,\qquad
-\mathbf q = -\Gamma H^{5}\,|\nabla s|^{2}\,\nabla s,\qquad \Gamma = \tfrac{2A}{5}(\rho g)^3
-$$
+> **∂H/∂t = b(z) − ∇·q**,  with  **q = −Γ H⁵ |∇s|² ∇s**  and  **Γ = (2A/5) (ρg)³**
 
-where $s$ is the surface elevation, $A$ is the ice softness (Glen's flow law, $n = 3$), $\rho$ the density of
-ice and $g$ gravity. The equation is solved on a staggered grid (Mahaffy 1976) with an adaptive time step, and
-the code is tested against the exact Halfar (1981) solution for a spreading ice dome.
+where *s* is the surface elevation, *A* is the ice softness (Glen's flow law with *n* = 3; 2.4 × 10⁻²⁴ Pa⁻³ s⁻¹, the
+value for ice at its melting point), *ρ* the density of ice (900 kg/m³) and *g* gravity. The equation is solved on a
+staggered grid (Mahaffy 1976) with an adaptive time step, and the code is tested against the exact Halfar (1981) solution
+for a spreading ice dome.
 
 **Further reading:** Oerlemans, *Glaciers and Climate Change* (2001), short and very readable · Cuffey & Paterson,
 *The Physics of Glaciers* (2010) · AntarcticGlaciers.org, an excellent free site for students · OGGM-Edu (edu.oggm.org),
