@@ -98,8 +98,8 @@
       title: "How much ice is left?",
       see: "The total amount of ice in the glacier each year, as the model calculates it. One million m³ is about "
         + "400 Olympic swimming pools.",
-      read: "Time runs left to right; the higher the line, the more ice. The green diamond is a radar measurement; its bar "
-        + "reaches the highest amount the scientists thought possible.",
+      read: () => "Time runs left to right; the higher the line, the more ice." + (ctx.overview && !ctx.overview.radar.length ? ""
+        : " The green diamond is a radar measurement; its bar reaches the highest amount the scientists thought possible."),
       means: () => ctx.overview && ctx.overview.radar.map((r) => `In ${r.year} the radar measured <strong>${r.measured_million_m3} `
         + `million m³</strong>; the model gives <strong>${r.model_million_m3}</strong>. The model was never shown this number, `
         + "so it's a fair test.").join(" "),
@@ -919,7 +919,8 @@
     try { fn(e.detail); } catch (err) { console.warn("guide", err); }
   });
   on("page", (page) => { ctx.page = page; hideTip(); closeMenu(); disc.hidden = true; });
-  on("overview", (o) => { ctx.overview = o; });
+  // redraw the missions once we know what this glacier has: some need a radar volume or survey maps (see needs)
+  on("overview", (o) => { ctx.overview = o; if (!o.radar.length) renderMissions(); });
   on("future", (f) => {
     ctx.future = f;
     const r = rowOf(f.d, f.d.label);
@@ -927,7 +928,7 @@
     checkFuture();
   });
   on("view", (view) => { ctx.view = view; checkWhy(); });
-  on("reality", (d) => { ctx.reality = d; });
+  on("reality", (d) => { ctx.reality = d; if (!d.bands_figure) renderMissions(); });
   on("plotted", ({ id, el }) => bindPlot(id, el));
 
   renderMissions();

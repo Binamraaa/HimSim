@@ -524,7 +524,7 @@ body.no-scroll { overflow: hidden; }
   .stats-3, .score { grid-template-columns: 1fr; }
   .card { padding: 16px; }
   .explainer { padding: 20px 18px; }
-  .plot-3d { min-height: 420px; }
+  .plot-3d { min-height: 540px; } /* the picture plus the controls under it (glacier3d.js, narrow views) */
   .btn-ghost { margin-left: 0; }
   .discovery { right: 16px; bottom: 16px; }
   .tour-card { padding: 18px 18px 16px; }

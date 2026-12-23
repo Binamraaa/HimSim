@@ -203,6 +203,7 @@
       $$(".today").forEach((el) => { el.textContent = s.today; });
       renderStats($("#meet-stats"), o.stats);
       $("#how-know").innerHTML = md(s.how_know).replace("Learn more", '<a href="#learn">Learn more</a>');
+      $("#volume-radar").hidden = !o.radar.length; // only a glacier with a radar volume has the green diamond
       $("#radar-note").innerHTML = o.radar.map((r) => `Green diamond: the ice volume measured with radar in ${r.year} (${r.measured_million_m3} million m³). The model never saw it; its own value for ${r.year} is ${r.model_million_m3} million m³.`).join(" ");
       return plot("past-volume", o.volume_figure, { height: 400 });
     }).catch(failed("the glacier"));
