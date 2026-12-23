@@ -6,6 +6,13 @@
   <title>HimSim · Yala Glacier</title>
   <meta name="description" content="Explore Yala Glacier in Nepal: replay 44 years of real history, then choose the climate and see what happens to the ice.">
   <meta name="author" content="Binamra Bhusal">
+  <script>
+    // The old GitHub address forwards to the new one, keeping the page and query. Runs only on github.io, so it cannot loop.
+    if (location.hostname === "binamraaa.github.io") {
+      location.replace("https://himsim.binamrabhusal.com.np" + location.pathname.replace(/^\/HimSim/i, "")
+        + location.search + location.hash);
+    }
+  </script>
   <!-- Link previews (LinkedIn, Slack, X...). Crawlers need absolute URLs. The card shows numbers from the standard
        run (63 % lost 1981-2025; +2 °C by 2100 -> gone ~2073): re-capture it if the model changes (scripts/media). -->
   <link rel="canonical" href="https://himsim.binamrabhusal.com.np/">
