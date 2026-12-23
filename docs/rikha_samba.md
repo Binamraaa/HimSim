@@ -7,25 +7,53 @@ listed below.
 
 ## How close the model comes to the field studies
 
-These are the results the website shows (*Can we trust it?*, Rikha Samba), read on 23 Dec 2026: the Hidden Valley
-ERA5/ERA5-Land record, on the website's 150 m grid. **Matches** means inside the measurement's stated uncertainty (or
-within 10 % if none is given), **close** means within 25 %. Rerun them with `python scripts/rikha_samba_check.py`, which
-uses a finer 50 m grid, so its numbers can differ a little.
+These are the results the website shows (*Can we trust it?*, Rikha Samba), read on 23 Dec 2026 after an audit: the
+Hidden Valley ERA5/ERA5-Land record, on the website's 150 m grid. **Matches** means inside the measurement's stated
+uncertainty (or within 10 % if none is given), **close** means within 25 %. A snowline is a height above sea level, so
+"within 25 %" would say nothing there: for snowlines, close means within 100 m. Rerun them with
+`python scripts/rikha_samba_check.py`, which uses a finer 50 m grid, so its numbers can differ a little.
 
 | Check | Measured | Model | Result |
 |---|---|---|---|
-| Deepest ice, 2015 | 178 ± 2 m, radar (Gilbert et al. 2020) | 157 m | Close |
-| Average mass balance, 2011–2017 | −0.39 ± 0.32 m w.e. per year, stakes (Stumm et al. 2021) | −0.39 m w.e. per year | Matches |
+| Deepest ice, 2015 | 178 ± 2 m, radar (Gilbert et al. 2020) | 165 m | Close |
+| Average mass balance, 2011–2017 | −0.39 ± 0.32 m w.e. per year, stakes (Stumm et al. 2021) | −0.35 m w.e. per year | Matches |
 | Average snowline (ELA), 2011–2017 | 5724–5872 m (Stumm et al. 2021) | 5887 m | Close (15 m above the range) |
 | Average snowline (ELA), 2011–2021 | 5829 ± 54 m (Gurung et al. 2023) | 5901 m | Close (18 m above the range) |
-| Glacier area, 2020 | 5.62 km², Landsat (Gurung et al. 2023) | 6.03 km² | Matches (7 % too large) |
+| Growth of melt going down, near the snowline | 0.36 m w.e. per 100 m (Stumm et al. 2021) | 0.35 m w.e. per 100 m | Matches |
+| Growth of melt going down, on the tongue | 1.48 ± 0.25 m w.e. per 100 m (Stumm et al. 2021) | 0.49 m w.e. per 100 m | **Off** (a third of it) |
+| Glacier area, 2010 | 5.70 km², satellite image (Stumm et al. 2021) | 6.25 km² | Matches (10 % too large) |
+| Glacier area, 2020 | 5.62 km², Landsat (Gurung et al. 2023) | 5.92 km² | Matches (5 % too large) |
 
-So 2 of the 5 checks match and 3 are close. A snowline is a height above sea level, so "within 25 %" says little there:
-the metres above the range are the better guide.
+So 4 of the 8 checks match, 3 are close and 1 is off. They are not eight independent tests: the two snowline periods
+overlap, and the stake average and the snowlines come from the same years as the tuning. Ice depth, area and the growth
+of melt down the tongue are the harder tests.
 
-**Single years are much weaker.** Of the 8 years with stake measurements (2012–2019), only 2 fall inside the
-measurement's error bar. The model gets the average right and most individual years wrong, because its weather is a
-monthly reconstruction and not a station on the glacier. Its future runs are "what if" experiments, not forecasts.
+**Single years are much weaker.** Of the 8 years with stake measurements (2012–2019), only 1 falls inside the
+measurement's error bar, and simply using the average every year would come closer. One big reason is a shortcut: for
+each past year the model shifts all 12 months by the same amount, so a mild winter counts like a hot summer. Giving every
+year its own monthly weather cuts the typical error from about 0.6 to 0.4 m w.e.; that change is planned, not made. The
+weather is also a reconstruction, not a station on the glacier. Future runs are "what if" experiments, not forecasts.
+
+**The headline loss has a range.** The website's 23 % lost from 2000 to 2025 becomes 17 to 30 % when the uncertain inputs
+are changed one at a time (`python scripts/uncertainty_ranges.py rikha-samba`). That is a range of what was tried, not a
+confidence interval.
+
+**Rain and snow.** 20 % more or less changes the model's yearly balance by about 0.1 m w.e. Gurung et al. (2023) found
+0.35 to 0.44. The model reacts in the right direction, three to four times too weakly.
+
+**Before the tuning years.** With the weather of 1974–1994 the model loses about 0.3 m w.e. a year. Surveys found 0.57
+(reported by Gilbert et al. 2020), so it gets about half of the loss in that period.
+
+**The last years are the least certain.** Since about 2020 ERA5-Land is roughly half a degree warmer than ERA5 here,
+compared with before, and no published stake data after 2021 were found. The fast loss the model shows after 2022 rests on that.
+
+**The estimated bed (fixed 23 Dec 2026).** Until then the ice at the very edge of the glacier started far too thick on the
+150 m grid: 142 m at the tip of the tongue, with about 55 m just above it. The thin part melted through around 2022–2026
+while the thick tip survived, so a hole opened in the 3D view. It came from the estimate, not from the climate. The surface slope is
+now fitted to the cells around each point, and the taper starts at the glacier's edge (`edge_aware_thickness` in
+`himsim/glacier/sites.py`). The hole is gone, the tongue retreats from its tip, and the deepest ice sits in the middle of
+the glacier, where the radar found it. Yala keeps the old rule: on its 50 m grid the new one agrees less well with Yala's
+radar.
 
 **Response to warming.** On the 2000 glacier surface, 1 °C of warming changes the model's yearly mass balance by
 −0.72 m w.e. and 1 °C of cooling by +0.54. Gurung et al. (2023) give −0.54 to −0.70 m w.e. per °C, so the model is at
@@ -46,12 +74,12 @@ a sign of how much a station record would help here.
 | Temperature | Corrected to the Kyanjing station, month by month | Reanalysis only (station data not public) |
 | Cooling with height | Measured between two Langtang stations | Borrowed from Langtang |
 | Precipitation | Long-term gauge average, 867 mm | One measured year, 450 mm (1998/99) |
-| Field checks | 7 of 11 match, 3 close, 1 off (how fast melting increases going down the glacier) | 2 of 5 match, 3 close |
+| Field checks | 7 of 11 match, 3 close, 1 off (how fast melting increases going down the glacier) | 4 of 8 match, 3 close, 1 off (the same one, on the tongue) |
 
 Yala is the better-constrained glacier and stays HimSim's main example. Rikha Samba is still worth having: it is a
-dry, rain-shadow glacier that behaves sensibly and lands close to the five field averages we could check, which lets
-students compare two very different Himalayan climates. Its numbers should be read as "close, with known
-gaps", and the weakest part is precipitation.
+dry, rain-shadow glacier whose average loss, snowline and warming response come out about right, which lets
+students compare two very different Himalayan climates. Its numbers should be read as "right on average, with known
+gaps": the weakest parts are precipitation, single years and the melt on the tongue.
 
 The scripts named on this page come with HimSim's Rikha Samba code. If your copy of the repository does not have them
 yet, the website runs the same model and shows the same checks.
