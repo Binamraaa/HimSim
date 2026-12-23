@@ -6,9 +6,9 @@
 An interactive glacier simulator for secondary and high-school students, built on real survey maps, real weather
 and physics that runs in your browser.
 
-### [▶ Try it live: binamraaa.github.io/HimSim](https://binamraaa.github.io/HimSim/)
+### [▶ Try it live: himsim.binamrabhusal.com.np](https://himsim.binamrabhusal.com.np/)
 
-[![Live site](https://img.shields.io/badge/live-binamraaa.github.io%2FHimSim-1F5FA8)](https://binamraaa.github.io/HimSim/)
+[![Live site](https://img.shields.io/badge/live-himsim.binamrabhusal.com.np-1F5FA8)](https://himsim.binamrabhusal.com.np/)
 [![License: AGPL v3](https://img.shields.io/badge/license-AGPL--3.0-1E2A38)](LICENSE)
 ![Python 3.9+](https://img.shields.io/badge/python-3.9%2B-1F5FA8)
 ![Runs in the browser](https://img.shields.io/badge/runs%20in-the%20browser%20(Pyodide)-E07A3F)
@@ -75,7 +75,7 @@ for 14–18-year-olds, is in [app/how_it_works.md](app/how_it_works.md) and on t
 
 ## Run it yourself
 
-**Just want to use it?** You don't need to install anything: the [live site](https://binamraaa.github.io/HimSim/)
+**Just want to use it?** You don't need to install anything: the [live site](https://himsim.binamrabhusal.com.np/)
 runs the full model in your browser. Install it on your own computer to change the model, run the tests or open the
 teacher lab with every setting. It takes four steps and about 15 minutes, most of it waiting for downloads.
 
