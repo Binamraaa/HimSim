@@ -53,7 +53,11 @@
       <label class="glacier-pick" title="Choose a glacier">
         <span class="sr-only">Glacier</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 20 L9 7 L13 13 L16 9 L22 20 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
-        <select id="glacier-select" aria-label="Choose a glacier"><option value="yala">Yala Glacier</option></select>
+        <!-- Written here so the whole list shows before the model has loaded; web/core.py GLACIERS is the source (tests/test_web.py checks they match). -->
+        <select id="glacier-select" aria-label="Choose a glacier" autocomplete="off">
+          <option value="yala" data-short="Yala" data-place="Langtang valley, Nepal">Yala Glacier</option>
+          <option value="rikha-samba" data-short="Rikha Samba" data-place="Hidden Valley, Mustang, Nepal">Rikha Samba Glacier</option>
+        </select>
       </label>
       <div class="guide-menu-wrap">
         <button type="button" class="guide-toggle" id="guide-btn" aria-haspopup="true" aria-expanded="false" aria-controls="guide-menu">
@@ -97,6 +101,23 @@
           <path d="M330 40 L362 64 L344 62 L330 74 L316 62 L300 66 Z M760 30 L794 58 L776 55 L760 68 L746 56 L728 60 Z" fill="#fff"/>
         </svg>
       </div>
+
+      <script>
+        // Name the chosen glacier straight away: the big scripts and the model take a while on a first visit.
+        // Same order as transport.js: ?glacier=<slug>, else the last choice, else the first in the list.
+        (() => {
+          let slug = new URLSearchParams(location.search).get("glacier");
+          try { slug = slug || localStorage.getItem("himsim.glacier"); } catch (e) { /* no storage: use the address */ }
+          const sel = document.getElementById("glacier-select");
+          const opt = [...sel.options].find((o) => o.value === slug);
+          if (!opt) return;
+          sel.value = opt.value;
+          document.title = `HimSim · ${opt.textContent}`;
+          document.getElementById("nav-meet").textContent = `Meet ${opt.dataset.short}`;
+          document.getElementById("hero-name").textContent = opt.textContent;
+          document.getElementById("hero-place").textContent = opt.dataset.place;
+        })();
+      </script>
 
       <aside class="callout data-note" id="meet-note" hidden></aside>
 

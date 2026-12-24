@@ -163,6 +163,12 @@
   function setupGlacierPicker() {
     const sel = $("#glacier-select");
     if (!sel) return;
+    sel.addEventListener("change", () => window.himsim.setGlacier(sel.value));
+    // picked while this script was still downloading: the page could not react then, so do it now
+    if (sel.value !== window.himsim.glacier() && [...sel.options].some((x) => x.value === window.himsim.glacier())) {
+      window.himsim.setGlacier(sel.value);
+      return;
+    }
     api("/api/glaciers").then((d) => {
       const current = window.himsim.glacier();
       const known = d.glaciers.find((g) => g.slug === current);
@@ -174,7 +180,6 @@
         $("#nav-meet").textContent = `Meet ${known.short}`;
         document.title = `HimSim · ${known.name}`;
       }
-      sel.addEventListener("change", () => window.himsim.setGlacier(sel.value));
     }).catch(failed("the list of glaciers"));
   }
   setupGlacierPicker();

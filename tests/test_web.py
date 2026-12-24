@@ -199,3 +199,11 @@ def test_static_site_code_package(tmp_path, monkeypatch):
     assert not any(n.endswith((".tif", ".csv")) and "AWS" in n for n in names)  # never raw station or DEM files
     page = (STATIC / "index.html").read_text(encoding="utf-8")
     assert "transport.js" in page and 'src="vendor/plotly.min.js"' in page  # relative: works on any host path
+
+
+def test_page_lists_every_glacier_before_the_model_loads(client):
+    """The picker's first options are written into index.html; they must match the model's glaciers."""
+    page = (STATIC / "index.html").read_text(encoding="utf-8")
+    written = re.findall(r'<option value="([\w-]+)" data-short="([^"]+)" data-place="([^"]+)">([^<]+)</option>', page)
+    served = client.get("/api/glaciers").json()["glaciers"]
+    assert written == [(g["slug"], g["short"], g["place"], g["name"]) for g in served]
